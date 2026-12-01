@@ -13,7 +13,7 @@ const ONCE = 'price_test_once', DAILY = 'price_test_daily';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ma-test-'));
 Object.assign(process.env, {
   NODE_ENV: 'test', DATA_DIR: tmp, PORT: '0', SITE_URL: 'http://127.0.0.1', DEV_FAKE_CHECKOUT: '1',
-  STRIPE_SECRET_KEY: 'sk_test_dummy', STRIPE_WEBHOOK_SECRET: 'whsec_test_local', STRIPE_PRICE_ID: 'price_test',
+  STRIPE_SECRET_KEY: 'sk_test_dummy', STRIPE_WEBHOOK_SECRET: 'whsec_test_local', STRIPE_PRICE_ID: 'price_test', SALES_OPEN: '1',
   // Set explicitly (even to '') so values in a local .env can't leak into the test.
   STRIPE_PRICE_PROTOCOL_ONCE: LEGACY ? '' : ONCE, STRIPE_PRICE_DAILY_YEARLY: LEGACY ? '' : DAILY, STRIPE_PORTAL_CONFIG: '', SMTP_URL: '',
 });
@@ -197,6 +197,16 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     r = await send({ id: 'evt_6b', type: 'charge.refunded', data: { object: { id: 'ch_f', object: 'charge', refunded: true, payment_intent: 'pi_first', amount_refunded: 1900, currency: 'cad' } } });
     ok(r.status === 200 && sent.filter((m) => m.includes('To: grace@example.com') && m.includes('Your refund of $19 CAD')).length === 1, 'duplicate refund webhook is harmless');
   }
+
+  log('Opening soon (SALES_OPEN off)');
+  config.SALES_OPEN = false; cookie = '';
+  r = await req('/'); const soon = await r.text();
+  ok(r.status === 200 && soon.includes('Opening soon') && soon.includes('preview-lesson-2-v2.mp4'), 'sales page shows "Opening soon" and keeps the free lesson');
+  ok(!soon.includes('action="/checkout"') && !/\$(9|19)/.test(soon) && !soon.includes('stickybar'), 'no price, no buy buttons, no sticky bar');
+  ok(!soon.includes('full refund') && !soon.includes('One payment') && !soon.includes('Daily Mission'), 'no refund, payment or new-offer wording');
+  ok(soon.includes('Tell%20me%20when%20the%20Abundance%20Protocol%20opens'), 'offers a "tell me when it opens" email link');
+  r = await req('/checkout', { method: 'POST' }); ok(r.status === 303 && r.headers.get('location') === '/', 'checkout is switched off');
+  config.SALES_OPEN = true;
 
   server.close();
   db.close();
