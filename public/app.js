@@ -14,6 +14,17 @@ document.addEventListener('DOMContentLoaded', () => {
     confirm.addEventListener('input', check);
   }
 
+  // Daily Mission: until the member picks a time zone, use the browser's (so Day 1 and the
+  // morning email follow their own clock). Runs once; the server then marks it as set.
+  const probe = document.querySelector('[data-tz-auto]');
+  let zone = '';
+  try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { /* very old browser */ }
+  if (probe && zone && zone !== probe.dataset.tzAuto && !sessionStorage.getItem('ma-tz-sent')) {
+    sessionStorage.setItem('ma-tz-sent', '1');
+    fetch('/app/tz', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ tz: zone }) })
+      .then((r) => { if (r.ok) location.reload(); }).catch(() => {});
+  }
+
   const bar = document.getElementById('stickybar');
   const hero = document.getElementById('hero-cta');
   if (bar && hero && 'IntersectionObserver' in window) {

@@ -111,7 +111,7 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
   const token = html.match(/name="token" value="([^"]+)"/)[1];
   r = await req('/set-password', form({ token, password: 'short', confirm: 'short' })); ok(r.status === 400, 'short password rejected');
   r = await req('/set-password', form({ token, password: 'abundance123', confirm: 'abundance123' }));
-  ok(r.status === 303 && r.headers.get('location') === '/app' && cookie, 'password set and signed in');
+  ok(r.status === 303 && r.headers.get('location') === '/app/today' && cookie, 'password set and signed in (lands on Today)');
   r = await req('/set-password', form({ token, password: 'abundance123', confirm: 'abundance123' })); ok(r.status === 400, 'set-password link is one-time');
   ok(sent.some((m) => m.includes('To: ada@example.com') && m.includes('access is ready')), 'access email (C1) sent');
   if (!LEGACY) {
@@ -267,6 +267,77 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     const s = daily.beginAgain(B(), T(2026, 12, 9, 20)); // Wed Dec 9 in Vancouver
     ok(s.n === 1 && daily.day(B(), 1, T(2026, 12, 9, 20)).entry.id === 'release-001', 'Begin again restarts at Day 1');
     ok(db.prepare("SELECT body FROM journal WHERE user_id = ? AND local_date = '2026-12-08'").get(B().id)?.body === 'Before beginning again.', 'Begin again keeps the journal');
+  }
+
+  if (!LEGACY) {
+    log('Daily Mission screens');
+    const daily = require('../lib/daily');
+    cookie = '';
+    r = await req('/login', form({ email: 'ada@example.com', password: 'abundance123' }));
+    ok(r.status === 303 && r.headers.get('location') === '/app/today', 'signing in lands on Today');
+    const ada = () => userBy('ada@example.com');
+    const DAY = 864e5;
+    // Put Ada on Day 4: her Day 1 was three days ago (in her zone).
+    const p0 = daily.ensurePrefs(ada());
+    db.prepare('UPDATE daily_prefs SET start_date = ? WHERE user_id = ?').run(daily.localDate(p0.tz, Date.now() - 3 * DAY), ada().id);
+    const tTheme = daily.status(ada()).theme;
+    r = await req('/app/today'); html = await r.text();
+    ok(r.status === 200 && html.includes('<span class="daynum">Day 4</span>') && html.includes(`Quote ${tTheme}-001.`) && html.includes("Light today's star"), "Today shows Day 4 with today's quote and the star button");
+    ok(html.includes('class="rhythm"') && html.includes('This week\'s constellation') && html.includes('<h3 class="tight">Tomorrow</h3>'), 'rhythm strip, this week\'s constellation and the Tomorrow card');
+    ok(html.includes('Continue Lesson 2'), '"Continue Lesson N" card while lessons remain');
+    ok(html.includes('aria-current="page">Today</a>') && html.includes('href="/app/sky"') && html.includes('href="/app/reminders"'), 'member menu');
+    const tom = daily.tomorrow(ada());
+    ok(html.includes(daily.THEMES[tom.theme].teaser) && !html.includes(`Quote ${tom.theme}-001.`) || tom.theme === tTheme, "Tomorrow card shows the theme and teaser, not tomorrow's content");
+
+    r = await req('/app/day/5'); html = await r.text();
+    ok(r.status === 200 && html.includes("This morning hasn't arrived yet") && !/Quote [a-z]+-\d+\./.test(html), 'Day 5 (tomorrow): the "not yet" page, no content');
+    r = await req('/app/day/9'); html = await r.text();
+    ok(r.status === 200 && html.includes("This morning hasn't arrived yet") && !/Quote [a-z]+-\d+\./.test(html) && !html.includes(daily.THEMES[daily.day(ada(), 9).theme].teaser), 'Day 9: only its date, no teaser, no content');
+    ok(!db.prepare('SELECT 1 FROM daily_served WHERE user_id = ? AND day_n > 4').get(ada().id), 'nothing ahead was served');
+    r = await req('/app/day/4'); ok(r.status === 303 && r.headers.get('location') === '/app/today', "today's number goes to Today");
+    r = await req('/app/day/0'); ok(r.status === 404, 'Day 0 does not exist');
+
+    r = await req('/app/day/1'); html = await r.text();
+    ok(r.status === 200 && html.includes("You're looking back at Day 1") && html.includes("You missed this morning, and that's fine") && /Quote [a-z]+-\d+\./.test(html), 'a missed past day opens to read, gently');
+    r = await req('/app/day/1', form({ body: 'Reading this later.' })); ok(r.headers.get('location') === '/app/day/1?saved=1', 'saving a note on a past day');
+    r = await req('/app/day/6', form({ body: 'From the future', light: '1' }));
+    ok(r.headers.get('location') === '/app/today' && !db.prepare("SELECT 1 FROM journal WHERE user_id = ? AND body = 'From the future'").get(ada().id), 'writing to a future day is refused');
+    r = await req('/app/day/4', form({ body: 'Showed up today.', light: '1' })); ok(r.headers.get('location') === '/app/today?saved=1', 'lighting today\'s star with a note');
+    r = await req('/app/today?saved=1'); html = await r.text();
+    ok(html.includes("Today's star is lit") && html.includes('Showed up today.') && html.includes('Saved.'), 'Today shows the lit star and the saved note');
+
+    r = await req('/app/sky'); html = await r.text();
+    ok(r.status === 200 && html.includes('Your night sky') && html.includes('<b>1</b><span>mornings you showed up</span>') && html.includes('<b>3</b><span>quiet mornings'), 'My sky: 1 lit, 3 quiet mornings');
+    ok(html.includes('href="/app/day/1" aria-label="Day 1') && html.includes('aria-label="Day 5 opens'), 'past stars open their page; future stars only say when they open');
+    r = await req('/app/journal'); html = await r.text();
+    ok(html.includes('Showed up today.') && html.includes('Reading this later.') && html.includes('A note from your first morning'), 'Journal lists every note, newest first, with the first-morning note');
+    const list = html.slice(html.indexOf('aria-label="Filter by theme"'));
+    ok(list.indexOf('Showed up today.') > -1 && list.indexOf('Showed up today.') < list.indexOf('Reading this later.'), 'newest first');
+    r = await req('/app/journal?q=zzz'); ok((await r.text()).includes('No entries match'), 'journal search');
+    const st = daily.status(ada()), noteThemes = [st.theme, daily.themeOf(st.start)];
+    r = await req(`/app/journal?theme=${st.theme}`); html = await r.text();
+    ok(html.includes('<p class="body">Showed up today.'), "journal theme filter keeps that theme's notes");
+    const other = Object.keys(daily.THEMES).find((t) => !noteThemes.includes(t));
+    r = await req(`/app/journal?theme=${other}`); ok((await r.text()).includes('No entries match'), 'journal theme filter hides other themes');
+
+    r = await req('/app/reminders'); ok(r.status === 200 && (await r.text()).includes('Morning reminders'), 'Reminders page');
+    r = await req('/app/reminders', form({ tz: 'America/Vancouver', send_time: '6:30' }));
+    let pr = daily.getPrefs(ada().id);
+    ok(r.headers.get('location') === '/app/reminders?saved=1' && pr.tz === 'America/Vancouver' && pr.send_hour === 6 && pr.send_minute === 30 && pr.email_on === 0 && pr.tz_auto === 0, 'Reminders saves time, zone and email off');
+    await req('/app/tz', form({ tz: 'Europe/London' }));
+    ok(daily.getPrefs(ada().id).tz === 'America/Vancouver', "the browser's zone never overrides one the member chose");
+    r = await req('/app/begin-again'); ok((await r.text()).includes('Begin again at Day 1?'), 'Begin again asks once to confirm');
+    r = await req('/app/begin-again', form({}));
+    ok(r.headers.get('location') === '/app/reminders?saved=begin' && daily.status(ada()).n === 1 && db.prepare('SELECT COUNT(*) n FROM journal WHERE user_id = ?').get(ada().id).n === 2, 'Begin again: Day 1, journal kept');
+
+    r = await req('/dev/email/daily'); html = await r.text();
+    ok(r.status === 200 && html.includes('mission is ready') && html.includes("Open today's mission") && html.includes('/daily/stop?token=') && !/Quote [a-z]+-\d+\./.test(html), 'morning email preview: an invitation, never the content');
+
+    db.prepare('UPDATE users SET daily_until = ? WHERE id = ?').run(Date.now() - 2 * DAY, ada().id);
+    r = await req('/app/today'); html = await r.text();
+    ok(html.includes('Your Daily Mission is resting.') && html.includes('name="plan" value="daily"') && !html.includes("Light today's star"), 'lapsed: Today shows a calm renewal card instead of a new page');
+    r = await req('/app/journal'); ok((await r.text()).includes('Showed up today.'), 'lapsed: the journal stays open');
+    cookie = '';
   }
 
   log('Opening soon (SALES_OPEN off)');

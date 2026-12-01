@@ -13,6 +13,8 @@ const { lessons, bySlug, nextLesson, allowedDownloads, allowedAudio, CONTENT_DIR
 const { grantFromSession, purchaseBySession } = require('./lib/fulfill');
 const billing = require('./lib/billing');
 const pricing = require('./lib/pricing');
+const daily = require('./lib/daily');
+const dailyViews = require('./lib/dailyViews');
 const { parseCookies, headers, sameOrigin, rateLimit } = require('./lib/security');
 
 const stripe = require('./lib/stripe');
@@ -93,7 +95,8 @@ async function sendAccessEmail(user, purchase) {
   await mail.sendTemplate('C1', user, { setPasswordUrl, renews });
 }
 
-const safeNext = (n) => (typeof n === 'string' && n.startsWith('/app') && !n.startsWith('//') ? n : '/app');
+// Members land on Today (the Daily Mission) after signing in.
+const safeNext = (n) => (typeof n === 'string' && n.startsWith('/app') && !n.startsWith('//') ? n : '/app/today');
 const loginLimit = rateLimit({ windowMs: 15 * 60e3, max: 10 });
 
 // ---------- Public ----------
@@ -180,6 +183,16 @@ if (config.DEV_FAKE_CHECKOUT) {
   });
 }
 
+// Outside production: preview the Daily Mission morning email for the signed-in member (Checkpoint 2).
+if (!config.PROD) app.get('/dev/email/daily', auth.requireAccess, (req, res) => {
+  res.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'"); // emails need inline styles; dev preview only
+  const t = daily.tomorrow(req.user), s = daily.sky(req.user), p = s.prefs;
+  const info = daily.THEMES[s.theme];
+  const m = mail.dailyMorning(req.user, { info, stars: s.lit, todayUrl: `${config.SITE_URL}/app/today`, prefsUrl: `${config.SITE_URL}/app/reminders`,
+    stopUrl: `${config.SITE_URL}/daily/stop?token=${p.stop_token}` });
+  res.send(m.html.replace('<body style="', `<body data-subject="${views.esc(m.subject)}" style="`).replace('<div style="max-width:560px', `<p style="max-width:560px;margin:0 auto 12px;font:14px Helvetica,Arial,sans-serif;color:#55524b"><b>Subject:</b> ${views.esc(m.subject)} · arrives ${views.esc(dailyViews.sendTime(p))} (${views.esc(p.tz)}) · tomorrow: ${views.esc(t.info.day)}</p><div style="max-width:560px`));
+});
+
 // After payment: confirm the purchase and let the buyer set a password immediately.
 app.get('/welcome', async (req, res, next) => {
   try {
@@ -223,7 +236,7 @@ async function savePassword(req, res, kind) {
   db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(await auth.hashPassword(password), row.user_id);
   auth.destroyAllSessions(row.user_id);
   auth.createSession(res, row.user_id);
-  res.redirect(303, '/app');
+  res.redirect(303, '/app/today');
 }
 app.get('/set-password', (req, res) => {
   const token = String(req.query.token || '');
@@ -303,6 +316,57 @@ app.post('/app/lesson/:slug/complete', auth.requireAccess, (req, res) => {
   const n = nextLesson(l.slug);
   res.redirect(303, n ? `/app/lesson/${n.slug}` : '/app');
 });
+
+// ---------- The Daily Mission (build brief §3.4) ----------
+// The server enforces "look back, never ahead": a day after today never returns its content.
+const nextLessonFor = (uid) => { const done = progressFor(uid); return lessons.find((l) => !done.has(l.slug)) || null; };
+const dailyCtx = (req) => {
+  const sk = daily.sky(req.user);
+  return { user: req.user, sk, prefs: sk.prefs, nextLesson: nextLessonFor(req.user.id), price: pricing.labels(req.user.currency || pricing.currencyFor(req)) };
+};
+app.get('/app/today', auth.requireAccess, (req, res) => {
+  const c = dailyCtx(req);
+  // Past the paid year: a calm renewal card instead of a new page (earlier pages stay readable).
+  const d = c.sk.lapsed ? { status: 'lapsed', n: c.sk.n } : daily.day(req.user, c.sk.n);
+  res.send(dailyViews.today({ ...c, d, tom: daily.tomorrow(req.user), saved: req.query.saved === '1' }));
+});
+app.get('/app/day/:n', auth.requireAccess, (req, res) => {
+  const n = Number(req.params.n);
+  if (!Number.isInteger(n) || n < 1) return res.status(404).send(views.notFound(req.user));
+  const c = dailyCtx(req);
+  if (n === c.sk.n) return res.redirect(303, `/app/today${req.query.saved === '1' ? '?saved=1' : ''}`);
+  const d = daily.day(req.user, n);
+  if (d.status === 'future') return res.send(dailyViews.notYet({ ...c, d }));
+  if (d.status !== 'past') return res.redirect(303, '/app/today'); // lapsed: Today shows the renewal card
+  res.send(dailyViews.dayPage({ ...c, d, saved: req.query.saved === '1' }));
+});
+// Save the journal note, and (today only) light the star.
+app.post('/app/day/:n', auth.requireAccess, (req, res) => {
+  const n = Number(req.params.n);
+  const s = daily.status(req.user);
+  if (!Number.isInteger(n) || n < 1 || n > s.n) return res.redirect(303, '/app/today');
+  daily.saveJournal(req.user, n, req.body.body);
+  if (req.body.light === '1' && n === s.n) daily.lightToday(req.user);
+  res.redirect(303, n === s.n ? '/app/today?saved=1' : `/app/day/${n}?saved=1`);
+});
+app.get('/app/sky', auth.requireAccess, (req, res) => res.send(dailyViews.sky({ user: req.user, sk: daily.sky(req.user) })));
+app.get('/app/journal', auth.requireAccess, (req, res) => {
+  const q = String(req.query.q || '').slice(0, 100);
+  const theme = daily.THEMES[req.query.theme] ? String(req.query.theme) : '';
+  const s = daily.status(req.user);
+  res.send(dailyViews.journal({ user: req.user, entries: daily.journalEntries(req.user, { q, theme }), first: daily.firstMorning(req.user), q, theme, start: s.start }));
+});
+app.get('/app/reminders', auth.requireAccess, (req, res) =>
+  res.send(dailyViews.reminders({ user: req.user, prefs: daily.ensurePrefs(req.user), saved: ['1', 'begin'].includes(req.query.saved) ? req.query.saved : '' })));
+app.post('/app/reminders', auth.requireAccess, (req, res) => {
+  const [h, m] = String(req.body.send_time || '').split(':');
+  daily.setPrefs(req.user, { tz: String(req.body.tz || ''), emailOn: req.body.email_on === '1', sendHour: h, sendMinute: m });
+  res.redirect(303, '/app/reminders?saved=1');
+});
+app.get('/app/begin-again', auth.requireAccess, (req, res) => res.send(dailyViews.beginAgain({ user: req.user, sk: daily.sky(req.user) })));
+app.post('/app/begin-again', auth.requireAccess, (req, res) => { daily.beginAgain(req.user); res.redirect(303, '/app/reminders?saved=begin'); });
+// The browser's own time zone, until the member picks one on Reminders.
+app.post('/app/tz', auth.requireAccess, (req, res) => { daily.setPrefs(req.user, { tz: String(req.body.tz || '').slice(0, 64), auto: true }); res.status(204).end(); });
 
 // Protected media: streamed with range support, never exposed at a public URL.
 const privateFile = (res) => res.set({ 'Cache-Control': 'private, no-store', 'Content-Disposition': 'inline' });
