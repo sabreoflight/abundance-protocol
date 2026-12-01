@@ -1,0 +1,103 @@
+<title>Mission Abundance · Running list</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work: a living checklist one person reads on a phone between errands
+   IDEA a launch board: decide, before launch, after launch, done
+   PICTURE the list itself, grouped, with the one decision on top
+   COLOUR night navy ground, cream ink, gold for "decide", teal for done
+   TYPE Georgia display + system text
+   LAYOUT one column; each item a row with a status tag; the hosting comparison as a small table */
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0b1024;color:#ece8dd;font:16px/1.55 system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+main{max-width:900px;margin:0 auto;padding-block:28px 80px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1{font:400 clamp(30px,5vw,40px)/1.1 Georgia,serif;margin:0 0 8px}
+h2{font:400 clamp(21px,3vw,25px)/1.2 Georgia,serif;margin:38px 0 10px;color:#f2c46d}
+p{color:#b3bbd6;margin:0 0 10px}
+.meta{font-size:14px;color:#8f98bb}
+ol{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+li{background:#161f42;border:1px solid #28325e;border-radius:12px;padding:14px 16px}
+li b{color:#ece8dd}
+li p{margin:6px 0 0;font-size:15px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 8px;margin-right:6px;vertical-align:1px}
+.you{background:#f2c46d;color:#1a1405}.me{background:#28325e;color:#ece8dd}.both{background:#3d3a8f;color:#ece8dd}.done{background:#1f4a46;color:#6fd3c8}
+.now{border-color:#f2c46d}
+.scroll{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:14px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid #28325e;vertical-align:top;color:#b3bbd6}
+th{color:#f2c46d;font-weight:600}
+td b{color:#ece8dd}
+.rec{color:#6fd3c8}
+code{color:#f2c46d;overflow-wrap:anywhere}
+</style>
+<main>
+<h1>Mission Abundance: running list</h1>
+<p>Everything technical still to think about, in one place. <span class="tag you">You</span> means it needs you, <span class="tag me">Claude</span> means I'll do it, <span class="tag both">Both</span> means we do it together.</p>
+<p class="meta">Updated December 1, 2026 · after Phase 6. Live site: "Opening soon" (nothing for sale). All new work is on branch daily-mission, on your PC.</p>
+
+<h2>Do now (quick)</h2>
+<ol>
+<li class="now"><span class="tag you">You</span><b>Point the keep-alive ping at the new address.</b>
+<p>cron-job.org (job "KSV - Abundance Protocol") still pings <code>humanplanetmedia.com/abundance/healthz</code>, which now redirects. The live site was asleep when I checked (12 seconds to answer). Change the job's URL to <code>https://missionabundance.ca/healthz</code>. Takes a minute, costs nothing.</p></li>
+</ol>
+
+<h2>Decide</h2>
+<ol>
+<li class="now"><span class="tag you">You</span><b>Hosting: Render's paid plan, without the $25.</b>
+<p>The $25 on that screen is Render's <b>Pro workspace</b> fee. The server itself is priced separately ("compute"). Render's pricing page lists a <b>$7/month</b> compute plan (0.5 CPU, 512 MB), but doesn't say whether the free Hobby workspace can choose it. First check: open the <b>abundance-protocol</b> service → <b>Compute</b> → <b>Edit</b>. If $7 is there, add a 1 GB disk at <code>/data</code> (about $0.25) and we're done. If not:</p>
+<div class="scroll"><table>
+<tr><th>Option</th><th>Monthly</th><th>Keeps member data</th><th>Stays awake</th><th>Effort</th></tr>
+<tr><td><b>Render $7 + disk</b> (if offered)</td><td>~$7.25</td><td>Yes, on a disk</td><td>Yes</td><td>None: two clicks</td></tr>
+<tr><td><b>Railway Hobby</b> <span class="rec">← my pick if Render can't</span></td><td>$5, includes $5 of usage; storage ~$0.15/GB</td><td>Yes, on a volume</td><td>Yes ("always-on")</td><td>About an hour: same Docker setup, then a DNS switch in Cloudflare</td></tr>
+<tr><td><b>Fly.io</b></td><td>~$3.70 server + ~$0.15/GB storage</td><td>Yes, on a volume</td><td>Yes</td><td>About an hour, a little more setup than Railway</td></tr>
+<tr><td><b>Stay free on Render</b> + Litestream backup to Cloudflare R2</td><td>$0</td><td>Yes, copied to R2 every few seconds and restored on restart</td><td>Only with the keep-alive ping</td><td>Half a day; more moving parts, and a few seconds of changes can be lost in a crash</td></tr>
+</table></div>
+<p>Why it matters: on the free plan the database is wiped on every deploy or restart, so members would lose their accounts, journals and skies. It has to be solved before launch, not after.</p></li>
+<li><span class="tag you">You</span><b>Separate Stripe account for Mission Abundance?</b>
+<p>Checkout already shows "Mission Abundance", but Stripe's billing page, receipts and (probably) card statements show "Human Planet Media". A buyer who doesn't recognise that a year later may dispute the $9. You said a day or two.</p></li>
+</ol>
+
+<h2>Before launch</h2>
+<ol>
+<li><span class="tag both">Both</span><b>Email sending.</b>
+<p>Finish SMTP2GO for missionabundance.ca (domain brief §5): sender domain, DNS records (grey cloud), SMTP user, then <code>SMTP_URL</code> on the host. Add DMARC (<code>p=none</code>). Test with mail-tester and a Gmail that has never had mail from you. Until this is done, no member emails go out.</p></li>
+<li><span class="tag you">You</span><b>Email volume.</b>
+<p>SMTP2GO's free plan is 1,000 a month and 200 a day, shared across all your domains. Morning emails alone use that up at about 30 members. The site caps itself at 150 a day. Plan a paid tier before then.</p></li>
+<li><span class="tag both">Both</span><b>Stripe live mode.</b>
+<p>I run <code>npm run stripe-setup</code> with the live key (creates the $10 + $9/year prices in CAD and USD, and the billing page). You add three events to the live webhook: <code>invoice.paid</code>, <code>customer.subscription.updated</code>, <code>customer.subscription.deleted</code>. Then the three new settings go on the host.</p></li>
+<li><span class="tag you">You</span><b>Click through Stripe Checkout once, in test mode.</b>
+<p>Everything else was tested against real Stripe, but no person has yet clicked "Subscribe" on the checkout page and landed on the welcome page. Five minutes with test card 4242 4242 4242 4242.</p></li>
+<li><span class="tag me">Claude</span><b>Phase 7: the full end-to-end test.</b>
+<p>Purchase through Checkout, a year-later renewal (Stripe test clock), refund, lapse, and morning emails in the log, all in one run.</p></li>
+<li><span class="tag both">Both</span><b>Spot-check 8 quotes against the page scans.</b>
+<p>These came from archive.org's machine-read text, which can have small typos: vision-003 (Collier), vision-004 (Shinn), gratitude-004 (Shinn), release-003 (Conwell), release-004 (Hill), work-005 (Marden), give-004 (Conwell), lookback-004 (Haanel). The content page marks them.</p></li>
+<li><span class="tag you">You</span><b>Review the Daily Mission content.</b>
+<p>35 mornings are written. Reflections, missions and prompts are draft copy in your voice to approve or change.</p></li>
+<li><span class="tag you">You</span><b>Have the updated Terms and Refund Policy read over.</b>
+<p>They now cover the yearly renewal and renewal refunds. The copy doc says to have policies reviewed for your situation before launch.</p></li>
+<li><span class="tag both">Both</span><b>Launch.</b>
+<p>Merge daily-mission into main (your OK), then set <code>SALES_OPEN=1</code> on the host. That one setting turns the "Opening soon" page into the $19 offer.</p></li>
+</ol>
+
+<h2>After launch, or someday</h2>
+<ol>
+<li><span class="tag both">Both</span><b>Keep the content ahead.</b>
+<p>35 days are written, so a member starting today runs out on January 5. Add one entry per weekday each week. <code>npm run admin -- daily-runway</code> warns when any pool is under 30 days.</p></li>
+<li><span class="tag me">Claude</span><b>Video bandwidth.</b>
+<p>The lesson videos (about 270 MB) are served by the app. Render's Hobby workspace includes 5 GB a month, then $0.15/GB: roughly 18 full watch-throughs a month. If it grows, move the videos to Cloudflare R2 (free downloads).</p></li>
+<li><span class="tag me">Claude</span><b>Database backups.</b>
+<p>Nothing backs up the member database yet. A disk keeps it safe from restarts but not from mistakes. A nightly copy to R2 is cheap.</p></li>
+<li><span class="tag me">Claude</span><b>More voices.</b>
+<p>Thoreau's Walden and Franklin's The Way to Wealth couldn't be fetched (Project Gutenberg was down). <i>Think and Grow Rich</i> stays ideas-only until its US copyright status is confirmed.</p></li>
+<li><span class="tag you">You</span><b>A member who lapses and renews later.</b>
+<p>Day numbers keep counting by the calendar, so the gap shows as quiet mornings. Content picks up where they left off. Change it if that feels wrong.</p></li>
+<li><span class="tag you">You</span><b>Links.</b>
+<p>Instagram bio (@abund4nc3) and any other links to missionabundance.ca. Google Search Console is optional.</p></li>
+</ol>
+
+<h2>Done recently</h2>
+<ol>
+<li><span class="tag done">Done</span><b>Live:</b> "Opening soon" page, no $9 offer, and the fix that stopped HPM payments from creating course accounts. The Worker redirect commit is pushed.</li>
+<li><span class="tag done">Done</span><b>On the branch:</b> $19 then $9/year pricing in CAD and USD; Daily Mission screens; morning emails, one-click stop and renewal reminder; soft stars for missed days read later; 35 days of content. 190 automated checks pass.</li>
+</ol>
+</main>
