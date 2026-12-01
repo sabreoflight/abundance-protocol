@@ -80,6 +80,7 @@ app.get('/healthz', (_req, res) => res.json({ ok: true }));
 // ---------- Checkout ----------
 app.post('/checkout', async (req, res, next) => {
   try {
+    if (!config.SALES_OPEN) return res.redirect(303, '/'); // not selling yet: no checkout at all
     if (config.DEV_FAKE_CHECKOUT) return res.redirect(303, '/dev/checkout');
     if (!stripe || !config.STRIPE_PRICE_ID) return res.status(503).send(views.errorPage(req.user));
     const params = {

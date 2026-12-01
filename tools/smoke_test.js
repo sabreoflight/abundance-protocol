@@ -7,7 +7,7 @@ const path = require('path');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ma-test-'));
 Object.assign(process.env, {
   NODE_ENV: 'test', DATA_DIR: tmp, PORT: '0', SITE_URL: 'http://127.0.0.1', DEV_FAKE_CHECKOUT: '1',
-  STRIPE_SECRET_KEY: 'sk_test_dummy', STRIPE_WEBHOOK_SECRET: 'whsec_test_local', STRIPE_PRICE_ID: 'price_test',
+  STRIPE_SECRET_KEY: 'sk_test_dummy', STRIPE_WEBHOOK_SECRET: 'whsec_test_local', STRIPE_PRICE_ID: 'price_test', SALES_OPEN: '1',
 });
 const app = require('../server');
 const stripe = require('stripe')('sk_test_dummy');
@@ -82,6 +82,16 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  ✓', msg); } els
   ok(db.prepare('SELECT COUNT(*) n FROM purchases WHERE stripe_session_id = ?').get('cs_test_webhook1').n === 1, 'only one purchase recorded');
   r = await send({ id: 'evt_2', type: 'charge.refunded', data: { object: { id: 'ch_1', object: 'charge', refunded: true, payment_intent: 'pi_test_123', amount_refunded: 900, currency: 'usd' } } });
   ok(r.status === 200 && db.prepare('SELECT access FROM users WHERE email = ?').get('grace@example.com').access === 0, 'refund revokes access');
+
+  console.log('Opening soon (SALES_OPEN off)');
+  const config = require('../lib/config');
+  config.SALES_OPEN = false; cookie = '';
+  r = await req('/'); const soon = await r.text();
+  ok(r.status === 200 && soon.includes('Opening soon') && soon.includes('preview-lesson-2-v2.mp4'), 'sales page shows "Opening soon" and keeps the free lesson');
+  ok(!soon.includes('action="/checkout"') && !soon.includes('$9') && !soon.includes('stickybar'), 'no price, no buy buttons, no sticky bar');
+  ok(!soon.includes('full refund') && !soon.includes('One payment'), 'no refund or payment wording');
+  ok(soon.includes('mailto:') && soon.includes('Tell%20me%20when%20the%20Abundance%20Protocol%20opens'), 'offers a "tell me when it opens" email link');
+  r = await req('/checkout', { method: 'POST' }); ok(r.status === 303 && r.headers.get('location') === '/', 'checkout is switched off');
 
   server.close();
   db.close();
