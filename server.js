@@ -14,6 +14,9 @@ const { grantFromSession, revokeByPaymentIntent, purchaseBySession, fromStripeSe
 const { parseCookies, headers, sameOrigin, rateLimit } = require('./lib/security');
 
 const stripe = config.STRIPE_SECRET_KEY ? require('stripe')(config.STRIPE_SECRET_KEY) : null;
+// The Stripe account is shared with Human Planet Media (approval pages, Black Friday offer).
+// Only checkouts this site created carry our course_id; ignore everyone else's.
+const isOurCheckout = (cs) => cs?.metadata?.course_id === 'abundance-protocol';
 const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
@@ -32,7 +35,7 @@ app.post('/stripe/webhook', express.raw({ type: 'application/json', limit: '1mb'
   try {
     if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
       const cs = event.data.object;
-      if (cs.payment_status === 'paid') {
+      if (cs.payment_status === 'paid' && isOurCheckout(cs)) {
         const { user, created } = grantFromSession(fromStripeSession(cs));
         if (created) await sendAccessEmail(user);
       }
@@ -120,6 +123,7 @@ app.get('/welcome', async (req, res, next) => {
     let purchase = purchaseBySession(sid);
     if (!purchase && stripe && !sid.startsWith('cs_dev_')) {
       const cs = await stripe.checkout.sessions.retrieve(sid);
+      if (!isOurCheckout(cs)) return res.redirect(303, '/');
       if (cs.payment_status !== 'paid') {
         return res.send(views.message({ title: 'Almost there', heading: 'Almost there.', user: req.user,
           body: `<p>Your payment is still being confirmed. Refresh this page in a minute. If it doesn't update, write to <strong>${views.esc(config.SUPPORT_EMAIL)}</strong>.</p>` }));

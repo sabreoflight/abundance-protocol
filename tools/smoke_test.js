@@ -71,17 +71,21 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  ✓', msg); } els
   };
   r = await fetch(base + '/stripe/webhook', { method: 'POST', headers: { 'content-type': 'application/json', 'stripe-signature': 't=1,v1=bad' }, body: '{}' });
   ok(r.status === 400, 'unsigned webhook rejected');
-  const cs = { id: 'cs_test_webhook1', object: 'checkout.session', payment_status: 'paid', amount_total: 900, currency: 'usd', payment_intent: 'pi_test_123', customer_details: { email: 'grace@example.com', name: 'Grace Hopper' } };
+  const db = require('../lib/db');
+  const hpm = { id: 'cs_test_hpm', object: 'checkout.session', payment_status: 'paid', amount_total: 9900, currency: 'cad', payment_intent: 'pi_hpm', customer_details: { email: 'client@example.com', name: 'HPM Client' }, metadata: {} };
+  r = await send({ id: 'evt_hpm', type: 'checkout.session.completed', data: { object: hpm } });
+  ok(r.status === 200 && !db.prepare('SELECT 1 FROM users WHERE email = ?').get('client@example.com'), "another app's checkout on the shared Stripe account is ignored");
+  const cs = { id: 'cs_test_webhook1', object: 'checkout.session', payment_status: 'paid', amount_total: 900, currency: 'usd', payment_intent: 'pi_test_123', customer_details: { email: 'grace@example.com', name: 'Grace Hopper' }, metadata: { course_id: 'abundance-protocol' } };
   r = await send({ id: 'evt_1', type: 'checkout.session.completed', data: { object: cs } }); ok(r.status === 200, 'checkout.session.completed accepted');
   r = await send({ id: 'evt_1b', type: 'checkout.session.completed', data: { object: cs } }); ok(r.status === 200, 'duplicate webhook is harmless');
-  const db = require('../lib/db');
   const g = db.prepare('SELECT * FROM users WHERE email = ?').get('grace@example.com'); ok(g && g.access === 1, 'webhook granted access');
   ok(db.prepare('SELECT COUNT(*) n FROM purchases WHERE stripe_session_id = ?').get('cs_test_webhook1').n === 1, 'only one purchase recorded');
   r = await send({ id: 'evt_2', type: 'charge.refunded', data: { object: { id: 'ch_1', object: 'charge', refunded: true, payment_intent: 'pi_test_123', amount_refunded: 900, currency: 'usd' } } });
   ok(r.status === 200 && db.prepare('SELECT access FROM users WHERE email = ?').get('grace@example.com').access === 0, 'refund revokes access');
 
   server.close();
-  fs.rmSync(tmp, { recursive: true, force: true });
+  db.close();
+  try { fs.rmSync(tmp, { recursive: true, force: true }); } catch { /* Windows may hold the file a moment longer; it's in the temp folder */ }
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
