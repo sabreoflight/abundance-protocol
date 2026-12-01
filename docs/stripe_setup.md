@@ -1,5 +1,7 @@
 # Stripe Setup — The Abundance Protocol
 
+> **Updated 2026-12-01:** pricing is now $19 first (lessons for life + first Daily Mission year), then $9/year, in CAD for Canada and USD elsewhere. Sections 1–3 below describe the original $9 one-time setup. For the new pricing, run `npm run stripe-setup` and follow README §2, which also lists the six webhook events. Sections 4 and 6 still apply.
+
 For your CLI session, which has Stripe API access. **Test mode first:** run everything with a test key (`sk_test_…`), complete a test purchase, then repeat in live mode.
 
 All copy comes from `course_copy.md` Part D. Structured values are in `course.json` → `stripe`.
@@ -73,4 +75,4 @@ stripe trigger checkout.session.completed
 - [ ] Test refund revokes access and C7 arrives
 - [ ] Refund Policy and Terms of Access pages are live and linked at checkout
 - [ ] Switch to live keys, then recreate the product, price and link in live mode
-- [ ] One real $9 purchase by you, then refund it, as the final end-to-end check
+- [ ] One real $19 purchase by you, then refund it, as the final end-to-end check

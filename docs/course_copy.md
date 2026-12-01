@@ -1,7 +1,9 @@
 # The Abundance Protocol — Course Copy
-**Mission Abundance · Final copy, version 1.2**
+**Mission Abundance · Final copy, version 1.3 (Daily Mission pricing, 2026-12-01)**
 
 This document holds every word the course needs: the sales page, the course platform text, the lessons, the emails, the Stripe checkout text, the policies and the small interface text. Placeholders in `{{double_braces}}` are filled in by the platform.
+
+**Pricing placeholders.** `{{first_price}}` is the first payment ($19), `{{renew_price}}` the yearly Daily Mission renewal ($9) and `{{currency}}` the visitor's currency: CAD for visitors in Canada, USD for everyone else, at the same numbers. The lessons are for life; the Daily Mission is included for the first year, then renews yearly.
 
 ---
 
@@ -18,13 +20,13 @@ This document holds every word the course needs: the sales page, the course plat
 
 ### A2. Subheadline
 
-Calm, five-minute video lessons that quiet the constant "not enough" and train your attention toward gratitude, creating and giving. One payment. Yours for life.
+Calm, five-minute video lessons that quiet the constant "not enough" and train your attention toward gratitude, creating and giving. The lessons are yours for life, and a fresh daily mission is waiting every morning.
 
 *Eyebrow above the headline:* The Abundance Protocol · 8 lessons · 5 minutes a day
 *Link under the button:* Or watch a full lesson free first ↓
 
-**[ Begin the Protocol — $9 ]**
-*One-time payment · Lifetime access · 7-day refund*
+**[ Begin the Protocol — {{first_price}} ]**
+*Lessons yours for life · First year of daily missions included, then {{renew_price}}/year · 7-day refund*
 
 ### A3. The problem
 
@@ -93,9 +95,10 @@ The steps run Mind, then Action, then Deed.
 
 **Plus:**
 - **Eight printable worksheets,** one per lesson, with what to do, say, remember and reflect on, and a tracker.
+- **The Daily Mission:** a fresh page every morning, with a short quote, a reflection, one small mission for the day and a private journal prompt, plus a short morning email to let you know it's ready. Your first year is included.
 - **A 30-day Morning Practice tracker.**
 - **Narrated and audio-only versions,** added free as they're released.
-- **Lifetime access,** including future updates to these lessons.
+- **Lifetime access to the lessons,** including future updates to them.
 
 ### A7. How it works
 
@@ -124,10 +127,17 @@ The Abundance Protocol is inspired by *The Science of Getting Rich*, written by 
 ### A10. Pricing
 
 > **The Abundance Protocol**
-> **$9**, one payment, lifetime access
-> 8 video lessons and 8 worksheets · 30-day tracker · Narrated and audio versions, free as released · All future updates
+> *A course you finish. A practice you keep.*
+> **{{first_price}} {{currency}}** today
+> - The 8 video lessons and 8 worksheets, yours for life
+> - The Daily Mission, a fresh page every morning, first year included
+> - 30-day Morning Practice tracker
+> - Narrated and audio versions, free as released
 > **[ Begin the Protocol ]**
+> Then {{renew_price}} {{currency}} a year to keep the Daily Mission coming. Cancel anytime. The lessons stay yours either way.
 > *Founding price. It will rise as the library grows.*
+>
+> *Sticky bar (phones):* **The Abundance Protocol** · {{first_price}} {{currency}} · lessons for life · **[ Begin ]**
 
 ### A11. Guarantee
 
@@ -137,6 +147,9 @@ The Abundance Protocol is inspired by *The Science of Getting Rich*, written by 
 
 **How long are the lessons?**
 About five minutes each. The Foundation is a little under eight. You can finish the whole series in under an hour, and then return to the Morning Practice every day.
+
+**What is the Daily Mission?**
+Each morning a fresh page opens in your account: a short quote, a reflection, one small mission for the day and a private journal prompt. A short email lets you know it's ready. It never repeats, and there's no streak to keep.
 
 **Can I try it first?**
 Yes. Lesson 2, *Choosing Abundance*, is free to watch on the sales page. If you buy and it isn't right for you, you have 7 days for a full refund.
@@ -154,7 +167,10 @@ No. The Abundance Protocol is a contemplative practice for your attention, minds
 Right after you pay, you choose a password and you're in. Then sign in from any device, at any time.
 
 **Is it really lifetime access?**
-Yes. You pay once and keep access to these lessons, including updates to them.
+For the lessons, yes. You keep the eight lessons, the worksheets and every update to them, for life. The Daily Mission is included for your first year, then renews at {{renew_price}} a year.
+
+**What happens after the first year?**
+Your Daily Mission renews at {{renew_price}} {{currency}} a year, so the morning pages and emails keep coming. We'll email you a week before each renewal, and you can cancel from your account page at any time. If you cancel, the lessons and your journal stay yours.
 
 **Can I download the videos?**
 The videos stream inside your account. The worksheets and tracker are yours to download, and so will the audio versions be when they're released.
@@ -169,7 +185,7 @@ Email us within 7 days for a full refund.
 
 Before the world asks anything of you, arrive. Choose abundance, five minutes at a time.
 
-**[ Begin the Protocol — $9 ]**
+**[ Begin the Protocol — {{first_price}} ]**
 
 ### A14. Footer disclaimer
 
@@ -419,7 +435,7 @@ Choose abundance. Again, and again.
 
 Hi {{first_name}},
 
-Thank you for joining the Abundance Protocol. Your lifetime access is ready.
+Thank you for joining the Abundance Protocol. The lessons are yours for life, and your first year of the Daily Mission starts today.
 
 **Set your password and sign in:**
 {{set_password_url}}
@@ -434,6 +450,8 @@ Welcome,
 Mission Abundance
 
 *Receipt: your Stripe receipt arrives separately. You have 7 days for a full refund. Just reply to this email.*
+
+*Your Daily Mission renews at {{renew_price}} {{currency}} a year after the first. You can update your card or cancel any time from your account: {{account_url}}*
 
 ### C2. Day 1 — Begin
 
@@ -516,14 +534,40 @@ Just reply with a sentence. We read every one. With your permission, we may shar
 Choose abundance,
 Mission Abundance
 
-### C7. Refund confirmation
+### C7. Refund confirmation (first payment)
 
 **Subject:** Your refund is on its way
 Hi {{first_name}},
 
-Your refund of {{amount}} has been issued and should appear within 5–10 business days, depending on your bank. Your course access has been closed.
+Your refund of {{amount}} has been issued and should appear within 5–10 business days, depending on your bank. Your access to the lessons and the Daily Mission has been closed, and nothing will renew.
 
 Thank you for trying the Protocol. We wish you well.
+
+Mission Abundance
+
+### C7R. Refund confirmation (yearly renewal)
+
+**Subject:** Your refund is on its way
+Hi {{first_name}},
+
+Your refund of {{amount}} has been issued and should appear within 5–10 business days, depending on your bank. Your Daily Mission has ended and won't renew.
+
+The lessons are still yours, whenever you'd like them:
+{{course_url}}
+
+Mission Abundance
+
+### C8. Renewal reminder (about 7 days before each yearly renewal)
+
+**Subject:** Your Daily Mission renews on {{renewal_date}}
+Hi {{first_name}},
+
+A quick note: your Daily Mission renews on {{renewal_date}} for {{renew_price}} {{currency}}, so your morning pages and emails keep coming for another year.
+
+There's nothing to do if you'd like to keep going. To update your card or cancel, visit your account:
+{{account_url}}
+
+If you cancel, the lessons and your journal stay yours.
 
 Mission Abundance
 
@@ -533,12 +577,17 @@ Mission Abundance
 
 | Field | Copy |
 |---|---|
-| **Product name** | The Abundance Protocol — Lifetime Access |
-| **Product description** | Eight guided video lessons, eight worksheets, a 30-day tracker and audio versions. One payment, lifetime access. |
-| **Price** | $9.00 USD, one-time |
+| **Checkout display name** | Mission Abundance (set per session, because the Stripe account is shared with Human Planet Media) |
+| **Product 1 name** | The Abundance Protocol · lessons for life |
+| **Product 1 description** | Eight video lessons and worksheets, yours for life. |
+| **Product 1 price** | $10.00 one-time (USD, with a CAD option at $10.00) |
+| **Product 2 name** | The Daily Mission |
+| **Product 2 description** | A fresh page every morning, with a short morning email. Renews yearly. Cancel anytime. |
+| **Product 2 price** | $9.00 per year (USD, with a CAD option at $9.00) |
+| **How Checkout shows it** | Both lines, one charge: **{{first_price}} today**, then {{renew_price}} a year |
 | **Statement descriptor** (22 characters maximum) | `MISSION ABUNDANCE` |
-| **Checkout submit button** | Pay |
-| **Checkout custom text (above the button)** | Lifetime access. You'll receive an email to set your password within a few minutes. 7-day refund, no questions asked. |
+| **Checkout submit button** | Subscribe (Stripe's label for subscription checkouts) |
+| **Checkout custom text (above the button)** | The lessons are yours for life. The Daily Mission renews at {{renew_price}} {{currency}} a year; cancel anytime from your account. You'll set your password right after paying. 7-day refund, no questions asked. |
 | **Terms acceptance text** | I agree to the Terms of Access and Refund Policy. |
 | **Success page heading** | You're in. |
 | **Success page body** | Check your inbox for an email to set your password. It should arrive within a few minutes. While you wait, take one slow breath. You've just stepped off the race. |
@@ -554,15 +603,17 @@ Mission Abundance
 
 ### E1. Refund Policy
 
-You may request a full refund within 7 days of purchase for any reason. Email {{support_email}} from the address you used to buy, and we'll refund your payment to the original card. Access to the course ends when the refund is issued. Refunds are not available after 7 days.
+You may request a full refund within 7 days of your first payment, or within 7 days of a yearly renewal, for any reason. Email {{support_email}} from the address you used to buy, and we'll refund your payment to the original card. Refunding your first payment ends access to the lessons and the Daily Mission and cancels the renewal. Refunding a renewal ends the Daily Mission and cancels future renewals; the lessons stay yours. Refunds are not available after 7 days.
 
 ### E2. Terms of Access (summary)
 
-- **Your license:** Your purchase gives you a personal, non-transferable license to access the Abundance Protocol for your own use, for the lifetime of the course.
+- **Your license:** Your purchase gives you a personal, non-transferable license to the Abundance Protocol lessons for your own use, for the lifetime of the course, and to the Daily Mission for as long as your membership is active.
+- **The Daily Mission renews yearly:** Your first payment includes 12 months of the Daily Mission. It then renews automatically at {{renew_price}} a year, in the currency of your first payment, until you cancel. We email you about 7 days before each renewal. You can cancel any time from your account page; the Daily Mission continues until the end of the year you've paid for, and the lessons stay yours.
 - **No sharing:** Please don't share your login or redistribute the videos, audio or worksheets. You may print worksheets for your own use.
 - **Lifetime access:** "Lifetime" means for as long as Mission Abundance operates the course. If the course is ever retired, we'll give you at least 60 days' notice and a way to download your materials.
 - **No advice:** The content is a contemplative practice. It is not financial, legal, medical or psychological advice and makes no guarantee of income or results.
 - **Payments:** Payments are processed securely by Stripe. We never see or store your full card details.
+- **Your data:** We store your email, name, password (securely hashed), purchase record, lesson progress, Daily Mission check-ins and private journal entries, only to provide the course. Your journal is private: it never appears in emails, logs or analytics. We never sell your data.
 - **Contact:** {{support_email}}
 
 ### E3. Disclaimer
@@ -592,4 +643,8 @@ The Abundance Protocol is a contemplative practice for attention and conduct. No
 | **Next lesson button** | Next lesson |
 | **Download label** | Worksheet (PDF) · Audio (MP3) |
 | **Empty or error state** | Something didn't load. Refresh the page, or email {{support_email}} and we'll sort it out. |
-| **Account page** | Your access: Lifetime · Purchased {{purchase_date}} |
+| **Account page: lessons** | The lessons: Yours for life · Since {{purchase_date}} |
+| **Account page: Daily Mission (renewing)** | The Daily Mission: Active · Renews {{renewal_date}} for {{renew_price}} {{currency}} |
+| **Account page: Daily Mission (cancelled)** | The Daily Mission: Active until {{end_date}} · Won't renew |
+| **Account page: Daily Mission (ended)** | The Daily Mission: Ended {{end_date}}. Your past pages and journal stay here. |
+| **Account page: billing button** | Manage billing · *Update your card, cancel, or see receipts* |

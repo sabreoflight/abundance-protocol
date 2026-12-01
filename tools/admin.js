@@ -2,7 +2,7 @@
 // Admin commands. Run with: npm run admin -- <command> [args]
 //   list                     List students and their access
 //   stats                    Totals: students, active, refunded, lessons completed
-//   grant <email> [name]     Give lifetime access (gifts, creator review copies, support)
+//   grant <email> [name]     Give the lessons for life + a year of the Daily Mission (gifts, review copies, support)
 //   revoke <email>           Remove access and sign the student out everywhere
 //   reset-link <email>       Print a 60-minute password reset link (when email isn't configured)
 //   set-link <email>         Print a 7-day "set your password" link for a new student
@@ -17,10 +17,12 @@ const user = () => { need(); const u = auth.findUserByEmail(email); if (!u) { co
 
 switch (cmd) {
   case 'list': {
-    const rows = db.prepare(`SELECT u.email, u.name, u.access, u.password_hash IS NOT NULL AS has_pw, u.purchased_at,
+    const rows = db.prepare(`SELECT u.email, u.name, u.access, u.password_hash IS NOT NULL AS has_pw, u.purchased_at, u.daily_until, u.sub_status, u.sub_cancel_at, u.currency,
       (SELECT COUNT(*) FROM progress p WHERE p.user_id = u.id) AS done FROM users u ORDER BY u.created_at DESC`).all();
+    const day = (ms) => (ms ? new Date(ms).toISOString().slice(0, 10) : '');
     console.table(rows.map((r) => ({ email: r.email, name: r.name || '', access: r.access ? 'yes' : 'no', password: r.has_pw ? 'set' : 'not yet',
-      purchased: r.purchased_at ? new Date(r.purchased_at).toISOString().slice(0, 10) : '', lessons: r.done })));
+      purchased: day(r.purchased_at), lessons: r.done, daily_until: day(r.daily_until),
+      renews: r.daily_until ? (r.sub_cancel_at || r.sub_status === 'canceled' ? 'no' : r.sub_status ? 'yes' : '') : '', currency: (r.currency || '').toUpperCase() })));
     break;
   }
   case 'stats': {
@@ -29,8 +31,12 @@ switch (cmd) {
       students: q('SELECT COUNT(*) n FROM users'),
       active: q('SELECT COUNT(*) n FROM users WHERE access = 1'),
       paidPurchases: q("SELECT COUNT(*) n FROM purchases WHERE status = 'paid'"),
+      firstPayments: q("SELECT COUNT(*) n FROM purchases WHERE status = 'paid' AND kind = 'first'"),
+      renewals: q("SELECT COUNT(*) n FROM purchases WHERE status = 'paid' AND kind = 'renewal'"),
+      dailyActive: db.prepare('SELECT COUNT(*) n FROM users WHERE daily_until > ?').get(Date.now()).n,
       gifts: q("SELECT COUNT(*) n FROM purchases WHERE status = 'gift'"),
-      revenueUSD: (db.prepare("SELECT COALESCE(SUM(amount),0) n FROM purchases WHERE status = 'paid'").get().n / 100).toFixed(2),
+      revenueUSD: (db.prepare("SELECT COALESCE(SUM(amount),0) n FROM purchases WHERE status = 'paid' AND COALESCE(currency, 'usd') = 'usd'").get().n / 100).toFixed(2),
+      revenueCAD: (db.prepare("SELECT COALESCE(SUM(amount),0) n FROM purchases WHERE status = 'paid' AND currency = 'cad'").get().n / 100).toFixed(2),
       refunded: q("SELECT COUNT(*) n FROM purchases WHERE status = 'refunded'"),
       lessonsCompleted: q('SELECT COUNT(*) n FROM progress'),
     });
@@ -38,7 +44,7 @@ switch (cmd) {
   }
   case 'grant': {
     need();
-    const { user: u } = grantFromSession({ id: `cs_manual_${Date.now()}`, email, name: rest.join(' ') || null, payment_intent: null, amount_total: 0, currency: 'usd', status: 'gift' });
+    const { user: u } = grantFromSession({ id: `cs_manual_${Date.now()}`, email, name: rest.join(' ') || null, payment_intent: null, amount_total: 0, currency: 'usd', status: 'gift', kind: 'gift', dailyYear: true });
     console.log(`Access granted to ${u.email}.`);
     if (!u.password_hash) console.log(`Send them this link to set a password (valid 7 days):\n${config.SITE_URL}/set-password?token=${auth.issueToken(u.id, 'set', 7 * 24 * 60)}`);
     break;
