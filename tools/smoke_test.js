@@ -11,8 +11,18 @@ const path = require('path');
 const LEGACY = process.argv.includes('--legacy');
 const ONCE = 'price_test_once', DAILY = 'price_test_daily';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ma-test-'));
+// Daily Mission test content: 2 entries per theme, 1 reserve, plus two entries that must be rejected.
+const dailyDir = path.join(tmp, 'daily');
+fs.mkdirSync(dailyDir);
+const entry = (id, extra = '') => `## ${id}\nquote: Quote ${id}.\nsource: test-src\nwhere: Chapter 1\nchecked: test\nreflection: Reflection ${id}.\nmission: Mission ${id}.\nprompt: Prompt ${id}?\n${extra}\n`;
+fs.writeFileSync(path.join(dailyDir, 'sources.md'), '## test-src\nauthor: Test Author\nwork: Test Work\nyear: 1900\nuse: quote\n\n## modern\nauthor: Modern Voice\nwork: Book\nyear: 2020\nuse: ideas\n');
+for (const t of ['vision', 'gratitude', 'release', 'work', 'give', 'unhurried', 'lookback']) {
+  fs.writeFileSync(path.join(dailyDir, `${t}.md`), `# ${t}\n\n${entry(`${t}-001`)}${entry(`${t}-002`)}`);
+}
+fs.appendFileSync(path.join(dailyDir, 'vision.md'), '\n## vision-bad1\nquote: Not allowed.\nsource: modern\nchecked: x\nmission: m\n\n## vision-bad2\nquote: Unchecked.\nsource: test-src\nmission: m\n');
+fs.writeFileSync(path.join(dailyDir, 'reserve.md'), '## reserve-001\nquote: Reserve quote.\nsource: test-src\nchecked: test\nmission: Reserve mission.\n');
 Object.assign(process.env, {
-  NODE_ENV: 'test', DATA_DIR: tmp, PORT: '0', SITE_URL: 'http://127.0.0.1', DEV_FAKE_CHECKOUT: '1',
+  NODE_ENV: 'test', DATA_DIR: tmp, DAILY_CONTENT_DIR: dailyDir, PORT: '0', SITE_URL: 'http://127.0.0.1', DEV_FAKE_CHECKOUT: '1',
   STRIPE_SECRET_KEY: 'sk_test_dummy', STRIPE_WEBHOOK_SECRET: 'whsec_test_local', STRIPE_PRICE_ID: 'price_test', SALES_OPEN: '1',
   // Set explicitly (even to '') so values in a local .env can't leak into the test.
   STRIPE_PRICE_PROTOCOL_ONCE: LEGACY ? '' : ONCE, STRIPE_PRICE_DAILY_YEARLY: LEGACY ? '' : DAILY, STRIPE_PORTAL_CONFIG: '', SMTP_URL: '',
@@ -20,6 +30,8 @@ Object.assign(process.env, {
 // Keep the "[mail disabled]" printouts out of the test output, but remember what was sent.
 const sent = [];
 const log = console.log;
+const warned = [];
+console.warn = (...a) => { const s = a.join(' '); if (s.startsWith('[daily]')) warned.push(s); else log(...a); };
 console.log = (...a) => { const s = a.join(' '); if (s.startsWith('[mail disabled]')) sent.push(s); else if (!s.startsWith('DEV_FAKE_CHECKOUT')) log(...a); };
 
 const app = require('../server');
@@ -196,6 +208,65 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     ok(r.status === 200 && userBy('grace@example.com').access === 0, 'refunded first payment closes the lessons too');
     r = await send({ id: 'evt_6b', type: 'charge.refunded', data: { object: { id: 'ch_f', object: 'charge', refunded: true, payment_intent: 'pi_first', amount_refunded: 1900, currency: 'cad' } } });
     ok(r.status === 200 && sent.filter((m) => m.includes('To: grace@example.com') && m.includes('Your refund of $19 CAD')).length === 1, 'duplicate refund webhook is harmless');
+  }
+
+  if (!LEGACY) {
+    log('Daily Mission: days, locks, time zones, no repeats');
+    const daily = require('../lib/daily');
+    const dc = require('../lib/dailyContent');
+    const T = (y, mo, d, h, mi = 0) => Date.UTC(y, mo - 1, d, h, mi); // UTC instants
+    const real = dc.load(path.join(__dirname, '..', 'content', 'daily'));
+    ok(real.errors.length === 0 && Object.values(real.pools).every((p) => p.length >= 1), `real content files load cleanly (${Object.values(real.pools).flat().length} entries)`);
+    const fx = daily.contentInfo();
+    ok(fx.pools.vision.length === 2 && fx.errors.some((e) => e.includes('vision-bad1') && e.includes('ideas-only')) && fx.errors.some((e) => e.includes('vision-bad2') && e.includes('not checked')),
+      'quotes from ideas-only sources, and unchecked quotes, are refused');
+
+    const mk = (email, tz) => {
+      db.prepare('INSERT INTO users (email, access, created_at, purchased_at, daily_until) VALUES (?, 1, ?, ?, ?)').run(email, T(2026, 12, 1, 15), T(2026, 12, 1, 15), T(2027, 12, 1, 15));
+      const u = userBy(email);
+      db.prepare("INSERT INTO purchases (user_id, stripe_invoice_id, amount, currency, status, kind, created_at) VALUES (?, ?, 1900, 'cad', 'paid', 'first', ?)").run(u.id, `in_${email}`, T(2026, 12, 1, 15));
+      daily.ensurePrefs(u, { tz, now: T(2026, 12, 1, 15) });
+      return () => userBy(email);
+    };
+    const A = mk('toronto@example.com', 'America/Toronto');   // bought Tue Dec 1, 10:00 in Toronto
+    const B = mk('vancouver@example.com', 'America/Vancouver'); // same moment: Tue Dec 1, 07:00 in Vancouver
+
+    let now = T(2026, 12, 1, 15);
+    let d = daily.day(A(), 1, now);
+    ok(d.status === 'today' && d.date === '2026-12-01' && d.theme === 'gratitude' && d.entry.id === 'gratitude-001', 'Day 1 is the purchase date; Tuesday is a gratitude day');
+    d = daily.day(A(), 2, now);
+    ok(d.status === 'future' && !d.entry && d.teaser === daily.THEMES.release.teaser, 'tomorrow is locked: theme and teaser only, no content');
+    d = daily.day(A(), 5, now);
+    ok(d.status === 'future' && !d.entry && !d.teaser, 'later days show nothing at all');
+    ok(!db.prepare("SELECT 1 FROM daily_served WHERE user_id = ? AND local_date > '2026-12-01'").get(A().id), 'nothing is served ahead of time');
+
+    now = T(2026, 12, 9, 6, 30); // Toronto: Wed Dec 9, 01:30 · Vancouver: Tue Dec 8, 22:30
+    ok(daily.status(A(), now).n === 9 && daily.status(B(), now).n === 8, 'each member counts days in their own time zone');
+    d = daily.day(A(), 9, now); ok(d.status === 'today' && d.theme === 'release' && d.entry.id === 'release-001', 'a new day opens at local midnight');
+    d = daily.day(A(), 1, now); ok(d.status === 'past' && d.entry.id === 'gratitude-001', 'looking back shows the same page as that morning');
+    d = daily.day(A(), 8, now); ok(d.status === 'past' && d.entry.id === 'gratitude-002', 'a missed day is readable, with the next unseen entry');
+    d = daily.day(A(), 10, now); ok(d.status === 'future' && !d.entry, 'still no looking ahead');
+    d = daily.day(B(), 8, now); ok(d.status === 'today' && d.entry.id === 'gratitude-001', "each member has their own sequence (B's Tuesday starts at gratitude-001)");
+
+    ok(daily.saveJournal(A(), 9, 'A private note.', now) && daily.day(A(), 9, now).journal === 'A private note.', 'journal saves for today');
+    ok(daily.saveJournal(A(), 3, 'Looking back.', now) && !daily.saveJournal(A(), 10, 'ahead', now), 'journal works on past days, never future ones');
+    ok(daily.lightToday(A(), now) && daily.day(A(), 9, now).lit, "lighting today's star works");
+
+    for (const [y, m, dd, n] of [[2026, 12, 15, 15], [2026, 12, 22, 22]]) daily.day(A(), n, T(y, m, dd, 15));
+    const ids = db.prepare('SELECT entry_id FROM daily_served WHERE user_id = ?').all(A().id).map((r) => r.entry_id);
+    ok(ids.includes('reserve-001') && ids.includes('fallback:2026-12-22') && warned.some((w) => w.includes('gratitude pool ran dry')), 'a dry pool serves a reserve light day, then a plain fallback, with a warning');
+    ok(new Set(ids).size === ids.length, `no entry is ever served twice to a member (${ids.length} days)`);
+    ok(daily.runway(T(2026, 12, 22, 15)).themes.gratitude.left === 0 && !daily.runway(T(2026, 12, 22, 15)).ok, 'runway report flags the empty pool');
+
+    db.prepare('UPDATE users SET daily_until = ? WHERE id = ?').run(T(2026, 12, 23, 5), A().id); // paid through Tue Dec 22 (Toronto)
+    now = T(2026, 12, 24, 15);
+    ok(daily.day(A(), 24, now).status === 'lapsed' && !daily.day(A(), 24, now).entry && !daily.lightToday(A(), now), 'after the paid year ends, new days are not served');
+    ok(daily.day(A(), 23, now).status === 'lapsed' && daily.day(A(), 9, now).entry.id === 'release-001', 'earlier pages stay readable after a lapse');
+
+    daily.saveJournal(B(), 8, 'Before beginning again.', T(2026, 12, 8, 20));
+    const s = daily.beginAgain(B(), T(2026, 12, 9, 20)); // Wed Dec 9 in Vancouver
+    ok(s.n === 1 && daily.day(B(), 1, T(2026, 12, 9, 20)).entry.id === 'release-001', 'Begin again restarts at Day 1');
+    ok(db.prepare("SELECT body FROM journal WHERE user_id = ? AND local_date = '2026-12-08'").get(B().id)?.body === 'Before beginning again.', 'Begin again keeps the journal');
   }
 
   log('Opening soon (SALES_OPEN off)');

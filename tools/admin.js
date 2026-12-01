@@ -6,6 +6,8 @@
 //   revoke <email>           Remove access and sign the student out everywhere
 //   reset-link <email>       Print a 60-minute password reset link (when email isn't configured)
 //   set-link <email>         Print a 7-day "set your password" link for a new student
+//   daily-check              Check the Daily Mission content files (content/daily) and list any problems
+//   daily-runway             Entries left in each Daily Mission pool, and the date the first one runs dry
 const db = require('../lib/db');
 const auth = require('../lib/auth');
 const config = require('../lib/config');
@@ -66,6 +68,23 @@ switch (cmd) {
     console.log(`${config.SITE_URL}/set-password?token=${auth.issueToken(u.id, 'set', 7 * 24 * 60)}`);
     break;
   }
+  case 'daily-check': {
+    const daily = require('../lib/daily');
+    const c = daily.contentInfo();
+    for (const [t, pool] of Object.entries(c.pools)) console.log(`${daily.THEMES[t].day.padEnd(10)} ${t.padEnd(10)} ${pool.length} entr${pool.length === 1 ? 'y' : 'ies'}`);
+    console.log(`Reserve    ${c.reserve.length} light day(s)`);
+    console.log(`Sources    ${Object.values(c.sources).filter((x) => x.use === 'quote').length} cleared for quotes, ${Object.values(c.sources).filter((x) => x.use !== 'quote').length} ideas-only`);
+    if (c.errors.length) { console.log(`\n${c.errors.length} problem(s), these entries are left out:\n  ${c.errors.join('\n  ')}`); process.exitCode = 1; }
+    else console.log('\nNo problems.');
+    break;
+  }
+  case 'daily-runway': {
+    const r = require('../lib/daily').runway();
+    console.table(Object.fromEntries(Object.entries(r.themes).map(([t, x]) => [t, { day: x.day, entries: x.pool, 'most used by one member': x.maxUsed, left: x.left, 'runs dry on': x.runsDryOn }])));
+    console.log(`First pool to run dry: ${r.firstDry.theme} on ${r.firstDry.on} (${r.firstDry.daysLeft} days). Reserve light days: ${r.reserve}.`);
+    console.log(r.ok ? 'OK: every pool lasts more than 30 days.' : 'WARNING: a pool runs dry within 30 days. Add entries (see content/daily/README.md).');
+    break;
+  }
   default:
-    console.log('Commands: list | stats | grant <email> [name] | revoke <email> | reset-link <email> | set-link <email>');
+    console.log('Commands: list | stats | grant <email> [name] | revoke <email> | reset-link <email> | set-link <email> | daily-check | daily-runway');
 }
