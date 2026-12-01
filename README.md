@@ -55,20 +55,21 @@ It creates (or finds, if they already exist) the two prices and the Customer Por
 Checkout shows them as one charge: $19 today, then $9 per year. Each price is USD with a CAD option at the same numbers;
 the app picks CAD for visitors Cloudflare places in Canada (`CF-IPCountry`). Run it again with the live key for live mode.
 
-Then create a webhook endpoint pointing to `https://YOUR-SITE/stripe/webhook` with these events:
+The webhook endpoint needs these nine events (the setup script creates it with exactly these, see Live mode below):
+`checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, `customer.subscription.updated`,
+`customer.subscription.deleted`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`, `radar.early_fraud_warning.created`.
 
-- `checkout.session.completed`
-- `checkout.session.async_payment_succeeded`
-- `invoice.paid`
-- `customer.subscription.updated`
-- `customer.subscription.deleted`
-- `charge.refunded`
+**Live mode.** Put the live key in a file `.env.live` (git-ignored; one line, `STRIPE_SECRET_KEY=sk_live_…`), then:
 
 ```bash
-stripe webhook_endpoints create -d url="https://YOUR-SITE/stripe/webhook"   -d "enabled_events[]=checkout.session.completed"   -d "enabled_events[]=checkout.session.async_payment_succeeded"   -d "enabled_events[]=invoice.paid"   -d "enabled_events[]=customer.subscription.updated"   -d "enabled_events[]=customer.subscription.deleted"   -d "enabled_events[]=charge.refunded"
+node tools/stripe_setup.js --env .env.live --account acct_YOUR_LIVE_ACCOUNT --look      # report only, change nothing
+node tools/stripe_setup.js --env .env.live --account acct_YOUR_LIVE_ACCOUNT --webhook https://YOUR-SITE/stripe/webhook
 ```
 
-Copy the endpoint's signing secret (`whsec_…`) into `STRIPE_WEBHOOK_SECRET`.
+It refuses a key from any other account, adopts prices copied from a sandbox (adding the lookup key and CA$ option)
+instead of duplicating them, creates the billing page and webhook endpoint, and writes the ids and the webhook signing
+secret into `.env.live` without printing the secret. Those values go on the host. For the host, use a **restricted** key;
+`npm run check-key -- --env .env.live` confirms a key has every permission the site needs (and nothing is charged).
 
 To test webhooks locally:
 

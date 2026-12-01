@@ -56,7 +56,7 @@ const clocks = [];
   const server = app.listen(0);
   const base = `http://127.0.0.1:${server.address().port}`;
   const tag = Date.now().toString(36);
-  const CA = `e2e-ca-${tag}@example.com`, US = `e2e-us-${tag}@example.com`;
+  const CA = `e2e-ca-${tag}@example.com`, US = `e2e-us-${tag}@example.com`, DP = `e2e-dispute-${tag}@example.com`;
   try {
     const event = async (type, object) => {
       const payload = JSON.stringify({ id: `evt_e2e_${Math.random().toString(36).slice(2)}`, object: 'event', type, data: { object } });
@@ -79,10 +79,10 @@ const clocks = [];
       throw new Error('test clock did not finish advancing');
     };
     // What Checkout creates: a subscription with the $10 one-time line on the first invoice.
-    const buy = async (email, name, currency) => {
+    const buy = async (email, name, currency, pm = 'pm_card_visa') => {
       const clock = await stripe.testHelpers.testClocks.create({ frozen_time: Math.floor(Date.now() / 1000), name: `MA e2e ${currency}` });
       clocks.push(clock.id);
-      const customer = await stripe.customers.create({ email, name, test_clock: clock.id, payment_method: 'pm_card_visa', invoice_settings: { default_payment_method: 'pm_card_visa' } });
+      const customer = await stripe.customers.create({ email, name, test_clock: clock.id, payment_method: pm, invoice_settings: { default_payment_method: pm } });
       const sub = await stripe.subscriptions.create({ customer: customer.id, currency, items: [{ price: config.STRIPE_PRICE_DAILY_YEARLY }],
         add_invoice_items: [{ price: config.STRIPE_PRICE_PROTOCOL_ONCE }], metadata: { course_id: billing.COURSE_ID }, payment_behavior: 'error_if_incomplete' });
       return { clock: clock.id, customer: customer.id, sub: sub.id, invoice: sub.latest_invoice };
@@ -210,6 +210,30 @@ const clocks = [];
     p = await page('/app', cookieUS);
     ok(p.status === 303 && (p.location || '').startsWith('/login'), 'signed out everywhere');
     ok(mailed.some((m) => m.includes(`To: ${US}`) && m.includes('$19 USD')), 'refund email sent ($19 USD)');
+
+    log('9. A disputed payment');
+    const dp = await buy(DP, 'Dana Dispute', 'cad', 'pm_card_createDispute');
+    await event('invoice.paid', { id: dp.invoice });
+    ok(userBy(DP)?.access === 1, 'paid with the dispute test card: lessons open');
+    const dpPi = (await billing.loadInvoice(dp.invoice)).payments.data[0].payment.payment_intent;
+    let dsp;
+    for (let i = 0; i < 20 && !dsp; i++) { dsp = (await stripe.disputes.list({ payment_intent: dpPi, limit: 1 })).data[0]; if (!dsp) await wait(3000); }
+    ok(dsp, `the bank opened a dispute (${dsp?.reason || 'none'})`);
+    if (dsp) {
+      const before = mailed.length;
+      await event('charge.dispute.created', dsp);
+      let w = userBy(DP);
+      ok(w.access === 0 && w.daily_until <= Date.now(), 'dispute: lessons and Daily Mission closed');
+      ok((await stripe.subscriptions.retrieve(dp.sub)).status === 'canceled', 'subscription cancelled at Stripe');
+      ok(mailed.length === before, 'no email to the disputing buyer');
+      await stripe.disputes.update(dsp.id, { evidence: { uncategorized_text: 'winning_evidence' }, submit: true });
+      let closed;
+      for (let i = 0; i < 20 && closed?.status !== 'won'; i++) { closed = await stripe.disputes.retrieve(dsp.id); if (closed.status !== 'won') await wait(3000); }
+      ok(closed?.status === 'won', 'evidence sent; Stripe marks the dispute won');
+      await event('charge.dispute.closed', closed);
+      w = userBy(DP);
+      ok(w.access === 1 && w.daily_until <= Date.now(), 'won: the lessons come back; the Daily Mission stays ended');
+    }
 
     log('Emails captured (nothing was really sent):');
     for (const m of mailed) log('   ·', m.split('\n').slice(0, 2).join('  ').replace('[mail disabled] ', ''));

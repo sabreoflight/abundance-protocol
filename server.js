@@ -64,6 +64,17 @@ app.post('/stripe/webhook', express.raw({ type: 'application/json', limit: '1mb'
         }
         break;
       }
+      case 'charge.dispute.created': {
+        const r = await billing.applyDispute(obj);
+        if (r?.changed && !r.user.access) auth.destroyAllSessions(r.user.id);
+        break;
+      }
+      case 'charge.dispute.closed':
+        billing.applyDisputeClosed(obj);
+        break;
+      case 'radar.early_fraud_warning.created':
+        await billing.applyEarlyFraudWarning(obj); // refunds; charge.refunded then closes access
+        break;
       default:
     }
     res.json({ received: true });
@@ -143,6 +154,7 @@ app.post('/checkout', async (req, res, next) => {
       cancel_url: `${config.SITE_URL}/?canceled=1`,
       allow_promotion_codes: true,
       metadata: { course_id: billing.COURSE_ID },
+      integration_identifier: 'mission-abundance-checkout-qmvtxkra', // groups these checkouts in Stripe's Dashboard
     };
     let params;
     if (config.SUBSCRIPTIONS) {

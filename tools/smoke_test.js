@@ -41,11 +41,12 @@ const stripeApp = require('../lib/stripe');
 const stripe = require('stripe')('sk_test_dummy');
 
 // ---- Local stand-ins for the Stripe API calls the app makes ----
-const fake = { invoices: {}, created: [], canceled: [], portal: [] };
+const fake = { invoices: {}, created: [], canceled: [], portal: [], refunds: [] };
 stripeApp.invoices.retrieve = async (id) => { if (!fake.invoices[id]) throw Object.assign(new Error('No such invoice'), { code: 'resource_missing' }); return fake.invoices[id]; };
 stripeApp.invoicePayments.list = async () => ({ data: [] });
 stripeApp.subscriptions.cancel = async (id) => { fake.canceled.push(id); return { id, status: 'canceled' }; };
 stripeApp.checkout.sessions.create = async (params) => { fake.created.push(params); return { id: 'cs_test_fake', url: 'https://checkout.stripe.test/pay' }; };
+stripeApp.refunds.create = async (params) => { fake.refunds.push(params); return { id: 're_fake', status: 'succeeded' }; };
 stripeApp.billingPortal.sessions.create = async (params) => { fake.portal.push(params); return { url: 'https://billing.stripe.test/portal' }; };
 const sec = (ms) => Math.floor(ms / 1000);
 const YEAR = 365 * 864e5;
@@ -209,6 +210,45 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     ok(r.status === 200 && userBy('grace@example.com').access === 0, 'refunded first payment closes the lessons too');
     r = await send({ id: 'evt_6b', type: 'charge.refunded', data: { object: { id: 'ch_f', object: 'charge', refunded: true, payment_intent: 'pi_first', amount_refunded: 1900, currency: 'cad' } } });
     ok(r.status === 200 && sent.filter((m) => m.includes('To: grace@example.com') && m.includes('Your refund of $19 CAD')).length === 1, 'duplicate refund webhook is harmless');
+
+    log('Disputes and fraud warnings');
+    const buyFirst = async (who) => {
+      fake.invoices[`in_${who}`] = invoice({ id: `in_${who}`, email: `${who}@example.com`, customer: `cus_${who}`, sub: `sub_${who}`, pi: `pi_${who}`, lines: [ONCE, DAILY] });
+      await send({ id: `evt_buy_${who}`, type: 'invoice.paid', data: { object: { id: `in_${who}` } } });
+      return userBy(`${who}@example.com`);
+    };
+    const dispute = (who, extra = {}) => ({ id: `dp_${who}`, object: 'dispute', charge: `ch_${who}`, payment_intent: `pi_${who}`, amount: 1900, currency: 'cad', reason: 'fraudulent', status: 'needs_response', ...extra });
+    let d = await buyFirst('dora');
+    ok(d.access === 1, 'Dora buys: lessons open');
+    const mailsBefore = sent.length;
+    r = await send({ id: 'evt_d1', type: 'charge.dispute.created', data: { object: dispute('dora') } });
+    d = userBy('dora@example.com');
+    ok(r.status === 200 && d.access === 0 && d.daily_until <= Date.now(), 'a dispute closes the lessons and the Daily Mission');
+    ok(fake.canceled.includes('sub_dora'), 'and cancels the subscription so the bank sees no further charges');
+    ok(db.prepare("SELECT status FROM purchases WHERE payment_intent = 'pi_dora'").get().status === 'disputed', 'purchase marked disputed');
+    ok(sent.length === mailsBefore, 'no email to a disputing buyer');
+    r = await send({ id: 'evt_d1b', type: 'charge.dispute.created', data: { object: dispute('dora') } });
+    ok(r.status === 200, 'a repeated dispute event is harmless');
+    r = await send({ id: 'evt_d2', type: 'charge.dispute.closed', data: { object: dispute('dora', { status: 'lost' }) } });
+    ok(userBy('dora@example.com').access === 0, 'dispute lost: stays closed');
+    r = await send({ id: 'evt_d3', type: 'charge.dispute.closed', data: { object: dispute('dora', { status: 'won' }) } });
+    d = userBy('dora@example.com');
+    ok(r.status === 200 && d.access === 1 && d.daily_until <= Date.now(), 'dispute won: the lessons come back; the Daily Mission stays ended');
+    r = await send({ id: 'evt_d4', type: 'charge.dispute.created', data: { object: dispute('stranger', { payment_intent: 'pi_not_ours' }) } });
+    ok(r.status === 200, "another app's dispute is ignored");
+
+    let e = await buyFirst('eve');
+    const efw = (extra = {}) => ({ id: 'issfr_eve', object: 'radar.early_fraud_warning', actionable: true, charge: 'ch_eve', payment_intent: 'pi_eve', fraud_type: 'made_with_stolen_card', ...extra });
+    r = await send({ id: 'evt_f0', type: 'radar.early_fraud_warning.created', data: { object: efw({ actionable: false }) } });
+    ok(r.status === 200 && fake.refunds.length === 0, 'a fraud warning Stripe marks not actionable changes nothing');
+    r = await send({ id: 'evt_f1', type: 'radar.early_fraud_warning.created', data: { object: efw() } });
+    ok(r.status === 200 && fake.refunds.length === 1 && fake.refunds[0].payment_intent === 'pi_eve' && fake.refunds[0].reason === 'fraudulent', 'a fraud warning refunds the payment at once (cheaper than a dispute)');
+    r = await send({ id: 'evt_f2', type: 'radar.early_fraud_warning.created', data: { object: efw({ payment_intent: 'pi_not_ours' }) } });
+    ok(r.status === 200 && fake.refunds.length === 1, "another app's fraud warning is ignored");
+    r = await send({ id: 'evt_f3', type: 'charge.refunded', data: { object: { id: 'ch_eve', object: 'charge', refunded: true, payment_intent: 'pi_eve', amount_refunded: 1900, currency: 'cad' } } });
+    e = userBy('eve@example.com');
+    ok(e.access === 0 && fake.canceled.includes('sub_eve'), 'the refund that follows closes access and cancels the subscription');
+    ok(fake.created.length > 0 && fake.created.every((c) => c.integration_identifier === 'mission-abundance-checkout-qmvtxkra'), 'every checkout carries the Mission Abundance label');
   }
 
   if (!LEGACY) {
