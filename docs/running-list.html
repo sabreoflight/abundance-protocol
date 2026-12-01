@@ -33,14 +33,7 @@ code{color:#f2c46d;overflow-wrap:anywhere}
 <main>
 <h1>Mission Abundance: running list</h1>
 <p>Everything technical still to think about, in one place. <span class="tag you">You</span> means it needs you, <span class="tag me">Claude</span> means I'll do it, <span class="tag both">Both</span> means we do it together.</p>
-<p class="meta">Updated December 1, 2026 · Render now on $7; disk next. Live site: "Opening soon" (nothing for sale). All new work is on branch daily-mission, on your PC.</p>
-
-<h2>Do now (quick)</h2>
-<ol>
-<li class="now"><span class="tag you">You</span><b>Add the disk so member data survives.</b>
-<p>The $7 plan keeps the site awake, but without a disk the database is still wiped on every deploy. In Render, open the <b>abundance-protocol</b> service → <b>Disks</b> → <b>Add disk</b>: name <code>data</code>, mount path <code>/data</code> (exactly that, since the app already looks there), size <b>1 GB</b> (about $0.25 a month). Save. The service redeploys once.</p>
-<p>Then check the deploy log. If it says "Live", it's working. If it shows <code>EACCES</code> or "permission denied", tell me and I'll adjust the server's start-up (one small change to main, with your OK).</p></li>
-</ol>
+<p class="meta">Updated December 1, 2026 · Phase 7 done; disk added. Live site: "Opening soon" (nothing for sale). All new work is on branch daily-mission, on your PC.</p>
 
 <h2>Decide</h2>
 <ol>
@@ -58,8 +51,7 @@ code{color:#f2c46d;overflow-wrap:anywhere}
 <p>I run <code>npm run stripe-setup</code> with the live key (creates the $10 + $9/year prices in CAD and USD, and the billing page). You add three events to the live webhook: <code>invoice.paid</code>, <code>customer.subscription.updated</code>, <code>customer.subscription.deleted</code>. Then the three new settings go on the host.</p></li>
 <li><span class="tag you">You</span><b>Click through Stripe Checkout once, in test mode.</b>
 <p>Everything else was tested against real Stripe, but no person has yet clicked "Subscribe" on the checkout page and landed on the welcome page. Five minutes with test card 4242 4242 4242 4242.</p></li>
-<li><span class="tag me">Claude</span><b>Phase 7: the full end-to-end test.</b>
-<p>Purchase through Checkout, a year-later renewal (Stripe test clock), refund, lapse, and morning emails in the log, all in one run.</p></li>
+
 <li><span class="tag both">Both</span><b>Spot-check 8 quotes against the page scans.</b>
 <p>These came from archive.org's machine-read text, which can have small typos: vision-003 (Collier), vision-004 (Shinn), gratitude-004 (Shinn), release-003 (Conwell), release-004 (Hill), work-005 (Marden), give-004 (Conwell), lookback-004 (Haanel). The content page marks them.</p></li>
 <li><span class="tag you">You</span><b>Review the Daily Mission content.</b>
@@ -88,9 +80,10 @@ code{color:#f2c46d;overflow-wrap:anywhere}
 
 <h2>Done recently</h2>
 <ol>
-<li><span class="tag done">Done</span><b>Hosting:</b> Render's $7 compute plan (no $25 workspace fee). The site no longer sleeps: it answered in 0.3 seconds, down from 12.</li>
+<li><span class="tag done">Done</span><b>Phase 7, the full test:</b> <code>npm run e2e</code> walks one member's whole life through real Stripe test mode: CA$19 and US$19 checkout pages, first payment, morning email at 7:00 their time, renewal reminder, cancel and un-cancel, the $9 renewal a year later (test clock), refunds, and the lapsed screen. 46 of 46 pass. It found one gap, now fixed: a refund used to leave that day's page open until midnight; it now ends at once.</li>
+<li><span class="tag done">Done</span><b>Hosting:</b> Render's $7 compute plan (no $25 workspace fee) plus a 1 GB disk at <code>/data</code>, so member accounts and journals survive deploys. The site no longer sleeps: it answers in 0.2 seconds, down from 12.</li>
 <li><span class="tag done">Done</span><b>Keep-alive</b> now pings <code>https://missionabundance.ca/healthz</code>. On the $7 plan it's no longer needed to keep the site awake, but it's worth keeping as a free "is the site up?" alarm.</li>
 <li><span class="tag done">Done</span><b>Live:</b> "Opening soon" page, no $9 offer, and the fix that stopped HPM payments from creating course accounts. The Worker redirect commit is pushed.</li>
-<li><span class="tag done">Done</span><b>On the branch:</b> $19 then $9/year pricing in CAD and USD; Daily Mission screens; morning emails, one-click stop and renewal reminder; soft stars for missed days read later; 35 days of content. 190 automated checks pass.</li>
+<li><span class="tag done">Done</span><b>On the branch:</b> $19 then $9/year pricing in CAD and USD; Daily Mission screens; morning emails, one-click stop and renewal reminder; soft stars for missed days read later; 35 days of content. 191 automated checks pass, plus the 46-step Stripe test.</li>
 </ol>
 </main>

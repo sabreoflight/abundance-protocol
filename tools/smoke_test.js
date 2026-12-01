@@ -201,6 +201,7 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     r = await send({ id: 'evt_5', type: 'charge.refunded', data: { object: { id: 'ch_r', object: 'charge', refunded: true, payment_intent: 'pi_renew', amount_refunded: 900, currency: 'cad' } } });
     g = userBy('grace@example.com');
     ok(r.status === 200 && g.access === 1 && g.daily_until <= Date.now(), 'refunded renewal ends only the Daily Mission');
+    ok(require('../lib/daily').status(g).lapsed, 'and at once: today is no longer paid for (not at midnight)');
     ok(fake.canceled.includes('sub_grace'), 'refund cancels the subscription so nothing renews');
     ok(sent.some((m) => m.includes('To: grace@example.com') && m.includes("Daily Mission has ended and won't renew") && m.includes('$9 CAD')), 'renewal refund email (C7R) sent');
 

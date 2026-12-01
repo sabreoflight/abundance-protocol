@@ -36,6 +36,12 @@ Run the automated end-to-end test (both pricing modes, including signed Stripe w
 npm run smoke
 ```
 
+Once Stripe test mode is set up (section 2), run the full member-lifetime test against real Stripe: checkout pages in CAD and USD, the $19 first payment, morning email and renewal reminder, cancel and un-cancel, a renewal one year later (Stripe test clock), refunds and the lapsed state. It uses a throwaway database, sends no email, refuses a live key, and deletes its test customers afterwards (about two minutes):
+
+```bash
+npm run e2e
+```
+
 ## 2. Set up Stripe
 
 Test mode first. Put a test secret key (`sk_test_…`, the standard key, not a restricted `rk_` key) in `.env`, then:
