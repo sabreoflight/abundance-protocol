@@ -33,6 +33,7 @@ async function findOrCreatePrice(it) {
     currency_options: { cad: { unit_amount: it.amount } },
     ...(it.recurring ? { recurring: it.recurring } : {}),
     metadata: it.product.metadata,
+    expand: ['currency_options'], // so the printout shows the CA$ amount too
   });
   return { price, made: true };
 }
