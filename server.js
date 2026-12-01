@@ -15,6 +15,7 @@ const billing = require('./lib/billing');
 const pricing = require('./lib/pricing');
 const daily = require('./lib/daily');
 const dailyViews = require('./lib/dailyViews');
+const dailyEmail = require('./lib/dailyEmail');
 const { parseCookies, headers, sameOrigin, rateLimit } = require('./lib/security');
 
 const stripe = require('./lib/stripe');
@@ -103,6 +104,33 @@ const loginLimit = rateLimit({ windowMs: 15 * 60e3, max: 10 });
 app.get('/', (req, res) => res.send(views.sales({ user: req.user, canceled: req.query.canceled === '1', price: pricing.labels(pricing.currencyFor(req)) })));
 for (const key of ['terms', 'refund', 'disclaimer']) app.get(`/${key}`, (req, res) => res.send(views.legalPage(key, req.user)));
 app.get('/healthz', (_req, res) => res.json({ ok: true }));
+
+// ---------- Morning email: one-click stop (no sign-in) ----------
+// GET from the link in the email; POST from mail apps' own unsubscribe button (RFC 8058).
+const prefsByToken = (t) => (typeof t === 'string' && t.length >= 16 ? db.prepare('SELECT * FROM daily_prefs WHERE stop_token = ?').get(t) : null);
+const stopPage = (token, stopped) => views.message({ title: 'Morning emails', heading: stopped ? 'Morning emails stopped.' : 'Morning emails are back on.',
+  body: stopped
+    ? `<p>You won't get the morning email any more. Your daily page still opens each morning when you sign in.</p>
+       <form method="post" action="/daily/resume"><input type="hidden" name="token" value="${views.esc(token)}"><button class="btn ghost" type="submit">Turn them back on</button></form>
+       <p class="alt"><a href="/app/reminders">Change the time instead</a></p>`
+    : `<p>Your morning email will arrive again from tomorrow.</p><p class="alt"><a href="/app/today">Open today's mission</a></p>` });
+app.get('/daily/stop', (req, res) => {
+  const p = prefsByToken(req.query.token);
+  if (!p) return res.status(404).send(views.message({ title: 'Link not recognised', heading: "That link didn't work.", body: '<p>Sign in and turn morning emails off on the Reminders page.</p><a class="btn" href="/app/reminders">Reminders</a>' }));
+  db.prepare('UPDATE daily_prefs SET email_on = 0 WHERE user_id = ?').run(p.user_id);
+  res.send(stopPage(req.query.token, true));
+});
+app.post('/daily/stop', (req, res) => {
+  const p = prefsByToken(req.query.token || req.body.token);
+  if (p) db.prepare('UPDATE daily_prefs SET email_on = 0 WHERE user_id = ?').run(p.user_id);
+  res.status(p ? 200 : 404).send(p ? 'Unsubscribed' : 'Not found');
+});
+app.post('/daily/resume', (req, res) => {
+  const p = prefsByToken(req.body.token);
+  if (!p) return res.redirect(303, '/app/reminders');
+  db.prepare('UPDATE daily_prefs SET email_on = 1 WHERE user_id = ?').run(p.user_id);
+  res.send(stopPage(req.body.token, false));
+});
 
 // ---------- Checkout ----------
 app.post('/checkout', async (req, res, next) => {
@@ -338,6 +366,7 @@ app.get('/app/day/:n', auth.requireAccess, (req, res) => {
   const d = daily.day(req.user, n);
   if (d.status === 'future') return res.send(dailyViews.notYet({ ...c, d }));
   if (d.status !== 'past') return res.redirect(303, '/app/today'); // lapsed: Today shows the renewal card
+  daily.readLater(req.user, n); // a missed morning, read now: its star lights softly
   res.send(dailyViews.dayPage({ ...c, d, saved: req.query.saved === '1' }));
 });
 // Save the journal note, and (today only) light the star.
@@ -412,6 +441,13 @@ async function runDrip() {
   }
 }
 setInterval(() => { auth.cleanup(); runDrip().catch((e) => console.error('[drip]', e)); }, 60 * 60e3).unref();
+// The Daily Mission's morning emails and renewal reminders: checked every 10 minutes.
+// (On Render's free plan the server sleeps when idle and these stop; the paid compute plan keeps it awake.)
+const runDailyEmails = () => {
+  dailyEmail.runMorningEmails().catch((e) => console.error('[daily-email]', e.message));
+  dailyEmail.runRenewalReminders().catch((e) => console.error('[renewal-reminder]', e.message));
+};
+if (require.main === module) { setInterval(runDailyEmails, 10 * 60e3).unref(); setTimeout(runDailyEmails, 30e3).unref(); }
 
 // ---------- Start ----------
 const missingMedia = lessons.filter((l) => !fs.existsSync(path.join(CONTENT_DIR, 'media', l.video))).map((l) => l.video);

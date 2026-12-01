@@ -31,7 +31,7 @@ Object.assign(process.env, {
 const sent = [];
 const log = console.log;
 const warned = [];
-console.warn = (...a) => { const s = a.join(' '); if (s.startsWith('[daily]')) warned.push(s); else log(...a); };
+console.warn = (...a) => { const s = a.join(' '); if (s.startsWith('[daily')) warned.push(s); else log(...a); };
 console.log = (...a) => { const s = a.join(' '); if (s.startsWith('[mail disabled]')) sent.push(s); else if (!s.startsWith('DEV_FAKE_CHECKOUT')) log(...a); };
 
 const app = require('../server');
@@ -338,6 +338,86 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     ok(html.includes('Your Daily Mission is resting.') && html.includes('name="plan" value="daily"') && !html.includes("Light today's star"), 'lapsed: Today shows a calm renewal card instead of a new page');
     r = await req('/app/journal'); ok((await r.text()).includes('Showed up today.'), 'lapsed: the journal stays open');
     cookie = '';
+  }
+
+  if (!LEGACY) {
+    log('Soft stars, morning emails, stop link, renewal reminders');
+    const daily = require('../lib/daily');
+    const dailyEmail = require('../lib/dailyEmail');
+    const T = (y, mo, d, h, mi = 0) => Date.UTC(y, mo - 1, d, h, mi);
+    const DAY = 864e5;
+    const mkM = (email, tz, { sub = 'sub_' + email } = {}) => {
+      db.prepare("INSERT INTO users (email, name, access, created_at, purchased_at, daily_until, currency, stripe_subscription_id, sub_status) VALUES (?, 'Test Member', 1, ?, ?, ?, 'cad', ?, 'active')")
+        .run(email, T(2026, 12, 1, 15), T(2026, 12, 1, 15), T(2027, 12, 1, 15), sub);
+      const u = userBy(email);
+      db.prepare("INSERT INTO purchases (user_id, stripe_invoice_id, amount, currency, status, kind, created_at) VALUES (?, ?, 1900, 'cad', 'paid', 'first', ?)").run(u.id, `in_${email}`, T(2026, 12, 1, 15));
+      daily.ensurePrefs(u, { tz, now: T(2026, 12, 1, 15) });
+      return () => userBy(email);
+    };
+    // Soft star: a missed day read later.
+    const S1 = mkM('soft@example.com', 'America/Toronto');
+    let now = T(2026, 12, 4, 17);
+    daily.day(S1(), 4, now); daily.lightToday(S1(), now);
+    ok(daily.readLater(S1(), 2, now) && daily.sky(S1(), now).stateOf(2) === 'soft' && daily.sky(S1(), now).stateOf(3) === 'missed', 'reading a missed day later lights its star softly');
+    ok(!daily.readLater(S1(), 4, now) && daily.sky(S1(), now).stateOf(4) === 'lit' && daily.sky(S1(), now).lit === 1, "a soft star never counts as showing up, and today's lit star stays lit");
+
+    // Morning emails. Everyone bought Tue Dec 1 at 10:00 Toronto time; send time 7:00.
+    const E1 = mkM('e1@example.com', 'America/Toronto');
+    const E2 = mkM('e2@example.com', 'America/Vancouver');
+    const E3 = mkM('e3@example.com', 'America/Toronto');
+    const E4 = mkM('e4@example.com', 'America/Toronto');
+    daily.setPrefs(E3(), { emailOn: false });
+    db.prepare('UPDATE users SET daily_until = ? WHERE id = ?').run(T(2026, 12, 2, 5), E4().id); // E4's year ended Dec 1
+    daily.saveJournal(E1(), 1, 'SECRET-JOURNAL-TEXT', T(2026, 12, 1, 16));
+    for (const u of [S1, E1, E2, E3, E4]) db.prepare('UPDATE daily_prefs SET email_on = 0 WHERE user_id = ? AND ? = 1').run(u().id, u === S1 ? 1 : 0);
+    // Other members from earlier tests stay quiet: turn their emails off.
+    db.prepare("UPDATE daily_prefs SET email_on = 0 WHERE user_id IN (SELECT id FROM users WHERE email NOT IN ('e1@example.com','e2@example.com','e4@example.com'))").run();
+    const outbox = [];
+    const send = async (m) => { outbox.push(m); return true; };
+    const run = (at) => dailyEmail.runMorningEmails({ now: at, send });
+
+    await run(T(2026, 12, 1, 16));
+    ok(outbox.length === 0, 'no morning email on the day they joined after send time');
+    await run(T(2026, 12, 3, 11, 50)); // 06:50 Toronto
+    ok(outbox.length === 0, 'nothing before the send time');
+    await run(T(2026, 12, 3, 12, 5)); // 07:05 Toronto · 04:05 Vancouver
+    ok(outbox.length === 1 && outbox[0].to === 'e1@example.com', 'sent at 7:00 in the member\'s own zone (Toronto yes, Vancouver not yet)');
+    await run(T(2026, 12, 3, 12, 15));
+    ok(outbox.length === 1, 'one email per member per local day');
+    await run(T(2026, 12, 3, 15, 5)); // 07:05 Vancouver
+    ok(outbox.length === 2 && outbox[1].to === 'e2@example.com', 'Vancouver gets theirs at 7:00 Pacific');
+    ok(!outbox.some((m) => ['e3@example.com', 'e4@example.com'].includes(m.to)), 'nothing to members with email off, or whose year has ended');
+    const m = outbox[0];
+    ok(m.subject === 'Your Thursday mission is ready' && m.text.includes(daily.THEMES.work.headline) && m.html.includes("Open today's mission"), 'subject names the weekday; body names the theme');
+    ok(!/Quote [a-z]+-\d+|Mission [a-z]+-\d+|Reflection|SECRET-JOURNAL-TEXT/.test(m.text + m.html), 'never the quote, the mission or the journal');
+    const tok = daily.getPrefs(E1().id).stop_token;
+    ok(m.headers['List-Unsubscribe'].includes(`/daily/stop?token=${tok}`) && m.headers['List-Unsubscribe-Post'] === 'List-Unsubscribe=One-Click' && m.text.includes(`/daily/stop?token=${tok}`), 'every email has a one-click stop link and List-Unsubscribe headers');
+    await run(T(2026, 12, 6, 4)); // Dec 5: 23:00 Toronto, 20:00 Vancouver: both 13+ hours after send time
+    ok(outbox.length === 2, "if the server missed the morning, it doesn't send late at night");
+    const cap = config.DAILY_EMAIL_CAP; config.DAILY_EMAIL_CAP = 1;
+    await run(T(2026, 12, 7, 12, 5)); await run(T(2026, 12, 7, 15, 5));
+    ok(outbox.length === 3 && warned.some((w) => w.includes('reached the cap')), 'the daily cap stops sending and warns (counted over 24 hours)');
+    config.DAILY_EMAIL_CAP = cap;
+
+    cookie = '';
+    r = await req(`/daily/stop?token=${tok}`); html = await r.text();
+    ok(r.status === 200 && html.includes('Morning emails stopped.') && daily.getPrefs(E1().id).email_on === 0, 'stop link works in one click, without signing in');
+    r = await req('/daily/resume', form({ token: tok })); ok(daily.getPrefs(E1().id).email_on === 1 && (await r.text()).includes('back on'), 'and can be undone');
+    r = await req(`/daily/stop?token=${tok}`, { method: 'POST' }); ok(r.status === 200 && daily.getPrefs(E1().id).email_on === 0, "mail apps' one-click unsubscribe (POST) works");
+    r = await req('/daily/stop?token=not-a-real-token-123'); ok(r.status === 404, 'unknown stop tokens do nothing');
+
+    // Renewal reminders: about 7 days before the yearly charge, once.
+    const R1 = mkM('r1@example.com', 'America/Toronto'), R2 = mkM('r2@example.com', 'America/Toronto');
+    const reminders = [];
+    const remind = (at) => dailyEmail.runRenewalReminders({ now: at, send: async (u, t) => { reminders.push({ to: u.email, ...t }); } });
+    const renewAt = T(2027, 12, 1, 15);
+    db.prepare("UPDATE users SET sub_cancel_at = ? WHERE id = ?").run(renewAt, R2().id); // R2 cancelled in the portal
+    db.prepare("UPDATE users SET daily_until = ? WHERE email NOT IN ('r1@example.com', 'r2@example.com')").run(renewAt + 60 * DAY); // keep others out of the window
+    await remind(renewAt - 10 * DAY); ok(reminders.length === 0, 'no reminder 10 days out');
+    await remind(renewAt - 7 * DAY + 36e5); ok(reminders.length === 1 && reminders[0].to === 'r1@example.com' && reminders[0].renew === '$9 CAD' && /December 1/.test(reminders[0].renewalDate), 'reminder about 7 days before, with the date and $9 CAD');
+    await remind(renewAt - 5 * DAY); ok(reminders.length === 1, 'once per renewal, and none for a member who cancelled');
+    const c8 = require('../lib/mail').templates.C8(userBy('r1@example.com'), reminders[0]);
+    ok(c8.subject.startsWith('Your Daily Mission renews on') && c8.text.includes('/account') && c8.text.includes('$9 CAD'), 'C8 says when, how much, and where to cancel');
   }
 
   log('Opening soon (SALES_OPEN off)');

@@ -97,7 +97,7 @@
 .dm .tight{margin-bottom:4px}.dm .m0{margin:0}.dm .mb10{margin:0 0 10px}.dm .mt6{margin:6px 0 0}.dm .mt16{margin-top:16px}.dm .mt18{margin-top:18px}
 .dm .kicker{margin:0 0 6px}.dm .entries{margin-top:14px}.dm .formrow.start{justify-content:flex-start}
 .dm .card.narrowcard{max-width:640px}
-.dm .lg-lit{background:var(--gold)}.dm .lg-today{border:1.5px dashed var(--gold)}.dm .lg-missed{border:1px solid #5b6490}.dm .lg-ahead{background:#3a4270}
+.dm .lg-lit{background:var(--gold)}.dm .lg-today{border:1.5px dashed var(--gold)}.dm .lg-soft{background:#c9cfee;opacity:.7}.dm .lg-missed{border:1px solid #5b6490}.dm .lg-ahead{background:#3a4270}
 
 @media (max-width:900px){.dm .today{grid-template-columns:minmax(0,1fr)}.dm .side{grid-template-columns:repeat(auto-fit,minmax(16em,1fr))}}
 @media (max-width:600px){
