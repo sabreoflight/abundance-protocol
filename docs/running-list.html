@@ -33,26 +33,17 @@ code{color:#f2c46d;overflow-wrap:anywhere}
 <main>
 <h1>Mission Abundance: running list</h1>
 <p>Everything technical still to think about, in one place. <span class="tag you">You</span> means it needs you, <span class="tag me">Claude</span> means I'll do it, <span class="tag both">Both</span> means we do it together.</p>
-<p class="meta">Updated December 1, 2026 · after Phase 6. Live site: "Opening soon" (nothing for sale). All new work is on branch daily-mission, on your PC.</p>
+<p class="meta">Updated December 1, 2026 · Render now on $7; disk next. Live site: "Opening soon" (nothing for sale). All new work is on branch daily-mission, on your PC.</p>
 
 <h2>Do now (quick)</h2>
 <ol>
-<li class="now"><span class="tag you">You</span><b>Point the keep-alive ping at the new address.</b>
-<p>cron-job.org (job "KSV - Abundance Protocol") still pings <code>humanplanetmedia.com/abundance/healthz</code>, which now redirects. The live site was asleep when I checked (12 seconds to answer). Change the job's URL to <code>https://missionabundance.ca/healthz</code>. Takes a minute, costs nothing.</p></li>
+<li class="now"><span class="tag you">You</span><b>Add the disk so member data survives.</b>
+<p>The $7 plan keeps the site awake, but without a disk the database is still wiped on every deploy. In Render, open the <b>abundance-protocol</b> service → <b>Disks</b> → <b>Add disk</b>: name <code>data</code>, mount path <code>/data</code> (exactly that, since the app already looks there), size <b>1 GB</b> (about $0.25 a month). Save. The service redeploys once.</p>
+<p>Then check the deploy log. If it says "Live", it's working. If it shows <code>EACCES</code> or "permission denied", tell me and I'll adjust the server's start-up (one small change to main, with your OK).</p></li>
 </ol>
 
 <h2>Decide</h2>
 <ol>
-<li class="now"><span class="tag you">You</span><b>Hosting: Render's paid plan, without the $25.</b>
-<p>The $25 on that screen is Render's <b>Pro workspace</b> fee. The server itself is priced separately ("compute"). Render's pricing page lists a <b>$7/month</b> compute plan (0.5 CPU, 512 MB), but doesn't say whether the free Hobby workspace can choose it. First check: open the <b>abundance-protocol</b> service → <b>Compute</b> → <b>Edit</b>. If $7 is there, add a 1 GB disk at <code>/data</code> (about $0.25) and we're done. If not:</p>
-<div class="scroll"><table>
-<tr><th>Option</th><th>Monthly</th><th>Keeps member data</th><th>Stays awake</th><th>Effort</th></tr>
-<tr><td><b>Render $7 + disk</b> (if offered)</td><td>~$7.25</td><td>Yes, on a disk</td><td>Yes</td><td>None: two clicks</td></tr>
-<tr><td><b>Railway Hobby</b> <span class="rec">← my pick if Render can't</span></td><td>$5, includes $5 of usage; storage ~$0.15/GB</td><td>Yes, on a volume</td><td>Yes ("always-on")</td><td>About an hour: same Docker setup, then a DNS switch in Cloudflare</td></tr>
-<tr><td><b>Fly.io</b></td><td>~$3.70 server + ~$0.15/GB storage</td><td>Yes, on a volume</td><td>Yes</td><td>About an hour, a little more setup than Railway</td></tr>
-<tr><td><b>Stay free on Render</b> + Litestream backup to Cloudflare R2</td><td>$0</td><td>Yes, copied to R2 every few seconds and restored on restart</td><td>Only with the keep-alive ping</td><td>Half a day; more moving parts, and a few seconds of changes can be lost in a crash</td></tr>
-</table></div>
-<p>Why it matters: on the free plan the database is wiped on every deploy or restart, so members would lose their accounts, journals and skies. It has to be solved before launch, not after.</p></li>
 <li><span class="tag you">You</span><b>Separate Stripe account for Mission Abundance?</b>
 <p>Checkout already shows "Mission Abundance", but Stripe's billing page, receipts and (probably) card statements show "Human Planet Media". A buyer who doesn't recognise that a year later may dispute the $9. You said a day or two.</p></li>
 </ol>
@@ -97,6 +88,8 @@ code{color:#f2c46d;overflow-wrap:anywhere}
 
 <h2>Done recently</h2>
 <ol>
+<li><span class="tag done">Done</span><b>Hosting:</b> Render's $7 compute plan (no $25 workspace fee). The site no longer sleeps: it answered in 0.3 seconds, down from 12.</li>
+<li><span class="tag done">Done</span><b>Keep-alive</b> now pings <code>https://missionabundance.ca/healthz</code>. On the $7 plan it's no longer needed to keep the site awake, but it's worth keeping as a free "is the site up?" alarm.</li>
 <li><span class="tag done">Done</span><b>Live:</b> "Opening soon" page, no $9 offer, and the fix that stopped HPM payments from creating course accounts. The Worker redirect commit is pushed.</li>
 <li><span class="tag done">Done</span><b>On the branch:</b> $19 then $9/year pricing in CAD and USD; Daily Mission screens; morning emails, one-click stop and renewal reminder; soft stars for missed days read later; 35 days of content. 190 automated checks pass.</li>
 </ol>
