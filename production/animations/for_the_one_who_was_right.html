@@ -1,0 +1,71 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>For the one who was right</title>
+<style>
+html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}
+@font-face{font-family:"Inter";src:url("../fonts/inter-latin.woff2");font-weight:100 900}
+@font-face{font-family:"Tinos";src:url("../fonts/tinos_regular.woff2");font-weight:400}
+@font-face{font-family:"Tinos";src:url("../fonts/tinos_bold.woff2");font-weight:700}
+</style></head>
+<body><canvas id="c"></canvas>
+<script>
+/* "For the one who was right" — script: production/social/for-the-one-who-was-right.json (approved 2026-12-02).
+   Two lights press against each other; one shoves the other out ("You won"). The winner sits alone while a ghost
+   of the shove replays. Silence: everything freezes. The other light drifts back; both warm to gold and settle
+   into one shared orbit. Narration starts (s): 0.5 3.6 7.8 12.0 18.0 20.8 26.2 (tools/mix_social.sh reads them from the json). */
+const PUSH=5.85, REPLAY_END=13.2, FREEZE=16.0, RETURN=17.8, REL=20.6, FIVE=26.0, END=28.6;
+const _c=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), _eo=x=>1-Math.pow(1-_c(x),3), _eio=x=>{x=_c(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+// motion time: runs normally, slows to a stop at the silence, holds, then resumes
+const mt=gt=>gt<FREEZE?gt:gt<RETURN?FREEZE+.35*_eo((gt-FREEZE)/.7):FREEZE+.35+(gt-RETURN);
+window.VIDEO={
+  dur:34.6, endAt:END,
+  bg:[[0,'#0f1022','#22192f'],[PUSH,'#0f1022','#22192f'],[PUSH+2,'#080a14','#121726'],[FREEZE,'#06070e','#0e111c'],[RETURN,'#090b17','#171a2c'],[REL+3,'#140f24','#2a1f3d'],[34.6,'#0a0f24','#2a1f3d']],
+  dust:(d,gt)=>d.y-gt*d.s*(gt<REL?.45:.45)-Math.max(0,gt-REL)*d.s*.6,
+  scenes:[
+    {start:0,   dur:3.4,lines:[['For the one\nwho was *right*.','For the one who was *right*.',1,.5,null,'h']]},
+    {start:3.4, dur:4.2,lines:[['You had the facts.','You had the facts.',1,.6,null,'h'],['You *won*.','You *won*.',2,2.3,null,'h']]},
+    {start:7.6, dur:4.2,lines:[['Replaying it.\nAgain.','Replaying it. Again.',1,.4,null,'h']]},
+    {start:11.8,dur:4.2,lines:[['It was supposed\nto feel *better*.','It was supposed to feel *better*.',1,.4,null,'h']]},
+    {start:16.0,dur:1.8,lines:[]},
+    {start:17.8,dur:2.8,lines:[['What if you didn\'t\nhave to *win*?','What if you didn\'t have to *win*?',1,.3,null,'h']]},
+    {start:20.6,dur:5.4,lines:[['Your shoulders drop.','Your shoulders drop.',1,1.6,null,'h'],['You can finally *breathe*.','You can finally *breathe*.',2,3.1,null,'h']]},
+    {start:26.0,dur:2.6,lines:[['*Five minutes* a morning.','*Five minutes* a morning.',1,.3,null,'h']]},
+    {start:28.6,dur:6.0,last:true,brand:true,lines:[]},
+  ],
+  visual(gt){
+    const t=mt(gt), push=_eio((gt-PUSH)/.9), rel=_eo((gt-REL)/2.6), warm=_eo((gt-REL-.3)/2.2), back=_eio((gt-RETURN)/2.6);
+    const hush=gt>FREEZE&&gt<REL?.6:1, settle=rel*30; ctx.translate(0,settle);
+    const press=gt<PUSH?_eio(gt/PUSH):0;                                    // the argument builds
+    // positions before the release: A (you) and B (them)
+    const wob=(3+12*press)*Math.sin(t*(2.2+2*press));
+    let ax=lerp(-112+wob*.5,0,push), bx=lerp(112+wob*.5,720,push), bA=lerp(1,.08,push);
+    if(gt>=RETURN){bx=lerp(720,150,back);bA=lerp(.08,.55,back)}
+    let ay=0,by=0;
+    // after the release: both drift into one shared slow orbit around the centre
+    if(gt>=REL){const k=_eio((gt-REL)/3),th=(gt-REL)*.42,R=lerp(0,118,k);
+      const ox=Math.cos(th)*R,oy=Math.sin(th)*R*.62;ax=lerp(ax,-ox,k);ay=lerp(ay,-oy,k);bx=lerp(bx,ox,k);by=lerp(by,oy,k);bA=lerp(bA,1,k)}
+    const shrink=gt>REPLAY_END?lerp(1,.78,_eo((gt-REPLAY_END)/2.5))*(1-rel)+rel*1.05:1;
+    const cA=mix(mix(WHITE,STEEL,_eo((gt-PUSH)/3)),GOLD,warm), cB=mix(mix(ROSE,[170,150,190],back),GOLD,warm);
+    // rings opening outward on the release (the family resemblance to The Weight)
+    for(let k=0;k<8;k++){const ph=((k/8+.05*Math.max(0,gt-REL))%1);ring(0,0,(60+ph*440)*(1+rel*.2),GOLD,rel*.3*(1-ph)*_c(ph*6),1.2)}
+    // contact: interference rings and a flicker where they press
+    if(gt<PUSH+.3){const c=(ax+bx)/2,ca=(gt<PUSH?1:1-_eo((gt-PUSH)/.3));
+      for(let k=0;k<5;k++){const r=((t*38+k*26)%130);ring(c,0,r,mix(WHITE,ROSE,.4),(1-r/130)*.32*press*ca,1.3)}
+      dot(c,0,4+5*press*(.5+.5*Math.sin(t*23)),WHITE,.8*press*ca)}
+    // the replay: a ghost of the other light comes back and is shoved out again, over and over
+    if(gt>PUSH+1.2&&gt<REPLAY_END+1.2){const fade=_eo((gt-PUSH-1.2)/1)*(1-_eo((gt-REPLAY_END)/1.2));
+      const per=2.3-.5*_c((gt-PUSH)/(REPLAY_END-PUSH)),u=((t-PUSH-1.2)%per)/per;
+      const gx=u<.55?lerp(320,86,_eio(u/.55)):lerp(86,420,_eio((u-.55)/.45)),ga=(u<.55?_eo(u/.2):1-_eo((u-.55)/.45))*.22*fade;
+      orb(gx,0,70*1.9,ROSE,ga);dot(gx,0,10,ROSE,ga*2);if(u>.5&&u<.62)ring(43,0,30+(u-.5)*500,WHITE,ga*1.2,1.2)}
+    // the two lights
+    const rA=92*shrink,rB=92*(gt>=RETURN?lerp(.8,1,back):1);
+    orb(bx,by,rB*2.2,cB,.42*bA*hush);dot(bx,by,15,mix(cB,[255,255,255],.4),.8*bA*hush);
+    orb(ax,ay,rA*2.2,cA,(.5+.15*press)*hush);dot(ax,ay,15+2*rel,mix(cA,[255,255,255],.45),.95*hush);
+    if(gt>PUSH&&gt<REL)for(let i=0;i<3;i++){const r=(28+i*14)*shrink*(1+.05*Math.sin(t*3+i));ring(ax,ay,r,cA,.22*hush,1.1)}  // restless, alone
+    // breathing light and the star at the end
+    const br=gt>REL+3?.5-.5*Math.cos((gt-REL-3)/7*TAU):0;orb(0,0,(120+80*rel)*(1+.12*br),GOLD,.28*rel);
+    if(gt>FIVE-1)star4(0,0,64*_eo((gt-FIVE+1)/2),GOLD,.55*_eo((gt-FIVE+1)/2),gt*.1);
+  },
+};
+</script>
+<script src="social_common.js"></script>
+</body></html>

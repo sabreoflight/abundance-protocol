@@ -1,0 +1,16 @@
+{
+  "title": "For the one who was right",
+  "approved": "2026-12-02 (Kennon: build it)",
+  "lines": [
+    "This is for the one who was right.",
+    "You said it calmly. You had the facts. You won.",
+    "And then you lay awake, replaying it. Again.",
+    "Being right was supposed to feel better than this.",
+    "What if you didn't have to win?",
+    "Let go of the fight. Your shoulders drop. You can finally breathe.",
+    "Five minutes a morning."
+  ],
+  "starts": [0.5, 3.6, 7.8, 12.0, 18.0, 20.8, 26.2],
+  "music": {"dur": 34.6, "cut": 16.0, "quiet_end": 17.8, "release": 20.6, "end": 28.6,
+            "heartbeat": [1.0, 15.4], "hits": [5.85], "chimes": [[24.2, 78], [26.8, 81]]}
+}
