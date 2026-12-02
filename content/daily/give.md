@@ -31,10 +31,10 @@ mission: Send one piece of genuinely useful help to someone today, with no ask a
 prompt: What did you give, and how did it feel to ask for nothing?
 
 ## give-004
-quote: It is the whole of every man's life to be doing for his fellow men.
+quote: It is the whole of every man’s life to be doing for his fellow men.
 source: conwell-1901
 where: The storekeeper passage
-checked: 2026-12-01, archive.org full text (OCR) of the 1901 edition; spot-check against the page scan
+checked: 2026-12-02, word for word against the page scan of the 1901 edition: https://archive.org/details/acresofdiamondsl00conw/page/n13
 reflection: Conwell told story after story of fortunes found by serving people well. In his telling, wealth is a side effect of being useful.
 mission: Ask one customer, client or friend: "What would make this easier for you?" Listen, and note the answer.
 prompt: What did they need that you hadn't noticed?

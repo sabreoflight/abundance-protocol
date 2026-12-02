@@ -25,7 +25,7 @@ prompt: What did you let yourself want, and what was the smallest step?
 quote: Keep before your mind’s eye the image of all you want to be and you will see it reflected in the world without.
 source: collier-1926
 where: Volume Two, The Kingdom of Heaven
-checked: 2026-12-01, archive.org full text (OCR) of the 1926 edition, volume two; spot-check against the page scan
+checked: 2026-12-02, word for word against the page scan of the 1926 edition, volume two: https://archive.org/details/secretofages0002robe/page/n36
 reflection: Bob Proctor taught for decades that a goal written down and read every day keeps the picture in front of you until your habits start moving toward it. Collier said much the same in 1926.
 mission: Write your picture on a small card and carry it. Read it twice today: once this morning, once before bed.
 prompt: How did the card feel the second time you read it?
@@ -34,7 +34,7 @@ prompt: How did the card feel the second time you read it?
 quote: Man can only receive what he sees himself receiving.
 source: shinn-1925
 where: The Law of Prosperity
-checked: 2026-12-01, archive.org full text (OCR) of the 1925 edition; spot-check against the page scan
+checked: 2026-12-02, word for word against the page scan of a DeVorss reprint of the 1925 text ("Copyright 1925"): https://archive.org/details/gameoflifehowtop00shin-zobi/page/n18
 reflection: If you can't picture yourself with more, more tends to slip through your fingers. Practise seeing it arrive: the client saying yes, the bill paid easily, the room you'd like to work in.
 mission: Take two quiet minutes to picture one good thing arriving, in detail: who is there, where you are, what is said.
 prompt: What did you see yourself receiving?

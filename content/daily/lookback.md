@@ -34,7 +34,7 @@ prompt: Which thought are you keeping, and which are you replacing?
 quote: Each of us today is the result of his past thinking.
 source: haanel-1919
 where: Part One
-checked: 2026-12-01, archive.org full text (OCR) of the 1919 edition; spot-check against the page scan
+checked: 2026-12-02, word for word against the page scan of the 1919 edition: https://archive.org/details/masterkeysystem1919haan/page/n14
 reflection: Today is the result of earlier thinking, which means next month is being shaped now. Bob Proctor called the deep habits of thought a paradigm, and taught that repetition is how it changes.
 mission: Write one sentence about who you're becoming. Read it each morning next week.
 prompt: Who are you becoming?

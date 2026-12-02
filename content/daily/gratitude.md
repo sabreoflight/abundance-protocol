@@ -34,7 +34,7 @@ prompt: What did that fault teach you?
 quote: I gave thanks that the woman would receive three thousand dollars at the right time in the right way.
 source: shinn-1925
 where: The Law of Prosperity
-checked: 2026-12-01, archive.org full text (OCR) of the 1925 edition; spot-check against the page scan
+checked: 2026-12-02, word for word against the page scan of a DeVorss reprint of the 1925 text ("Copyright 1925"): https://archive.org/details/gameoflifehowtop00shin-zobi/page/n14
 reflection: Florence Scovel Shinn practised giving thanks before the good arrived, as if it were already on its way. Thanks in advance quiets the worry that gets in the way of clear action.
 mission: Choose one need you have right now. Give thanks today as if it is already met, at the right time and in the right way.
 prompt: How did it feel to give thanks first?

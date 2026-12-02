@@ -43,7 +43,7 @@ prompt: Where did you go the extra ten percent?
 quote: It is the idle man, not the great worker, who is always complaining that he has no time or opportunity.
 source: marden-1911
 where: Chapter 1, The Man and the Opportunity
-checked: 2026-12-01, archive.org full text (OCR) of the 1911 edition; spot-check against the page scan
+checked: 2026-12-02, word for word against the page scan of the 1911 edition: https://archive.org/details/pushingtofront00mard/page/n22
 reflection: Opportunity tends to look like work. The busiest people often notice the most chances, because they're already moving.
 mission: Turn one complaint into a task. Write it down, then do the first ten minutes of it.
 prompt: Which complaint became a task?

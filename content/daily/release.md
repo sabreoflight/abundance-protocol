@@ -25,7 +25,7 @@ prompt: When did the old race show up, and what did you create instead?
 quote: Contented because he was wealthy, and wealthy because he was contented.
 source: conwell-1901
 where: The opening story of Al Hafed
-checked: 2026-12-01, archive.org full text (OCR) of the 1901 edition; spot-check against the page scan
+checked: 2026-12-02, word for word against the page scan of the 1901 edition: https://archive.org/details/acresofdiamondsl00conw/page/n3
 reflection: Conwell's famous lecture tells of a man who sold his farm to hunt for diamonds, when the diamonds were in his own field all along. Contentment isn't settling. It's seeing what's already in your field.
 mission: List three resources you already have and rarely use: a skill, a contact, an idea.
 prompt: Which diamond in your own field surprised you?
@@ -34,7 +34,7 @@ prompt: Which diamond in your own field surprised you?
 quote: There is always plenty of capital for those who can create practical plans for using it.
 source: hill-1928
 where: A Personal Statement by the Author (General Introduction)
-checked: 2026-12-01, archive.org full text (OCR) of the 1928 edition; spot-check against the page scan
+checked: 2026-12-02, word for word against the page scan of the 1928 edition: https://archive.org/details/1928HillLawOfSuccess/page/n5
 reflection: Scarcity says there isn't enough money out there. Hill noticed the opposite: money moves toward clear, practical plans. The question isn't whether there's enough. It's whether your plan is clear.
 mission: Write a one-paragraph plan for an idea you've been sitting on: what it is, who it helps, and the first step.
 prompt: What would make your plan clearer?
