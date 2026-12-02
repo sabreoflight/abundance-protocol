@@ -25,7 +25,7 @@ Object.assign(process.env, {
   NODE_ENV: 'test', DATA_DIR: tmp, DAILY_CONTENT_DIR: dailyDir, PORT: '0', SITE_URL: 'http://127.0.0.1', DEV_FAKE_CHECKOUT: '1',
   STRIPE_SECRET_KEY: 'sk_test_dummy', STRIPE_WEBHOOK_SECRET: 'whsec_test_local', STRIPE_PRICE_ID: 'price_test', SALES_OPEN: '1',
   // Set explicitly (even to '') so values in a local .env can't leak into the test.
-  STRIPE_PRICE_PROTOCOL_ONCE: LEGACY ? '' : ONCE, STRIPE_PRICE_DAILY_YEARLY: LEGACY ? '' : DAILY, STRIPE_PORTAL_CONFIG: '', SMTP_URL: '',
+  STRIPE_PRICE_PROTOCOL_ONCE: LEGACY ? '' : ONCE, STRIPE_PRICE_DAILY_YEARLY: LEGACY ? '' : DAILY, STRIPE_PORTAL_CONFIG: '', SMTP_URL: '', SMTP_HOST: '',
 });
 // Keep the "[mail disabled]" printouts out of the test output, but remember what was sent.
 const sent = [];

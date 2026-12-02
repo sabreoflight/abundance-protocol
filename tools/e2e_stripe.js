@@ -25,7 +25,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ma-e2e-'));
 const SECRET = 'whsec_e2e_local';
 Object.assign(process.env, {
   NODE_ENV: 'test', DATA_DIR: tmp, PORT: '0', SITE_URL: 'http://127.0.0.1', SALES_OPEN: '1',
-  STRIPE_WEBHOOK_SECRET: SECRET, DEV_FAKE_CHECKOUT: '', SMTP_URL: '',
+  STRIPE_WEBHOOK_SECRET: SECRET, DEV_FAKE_CHECKOUT: '', SMTP_URL: '', SMTP_HOST: '',
 });
 
 const mailed = [];

@@ -14,7 +14,8 @@
     "smoke": "node --no-warnings tools/smoke_test.js && node --no-warnings tools/smoke_test.js --legacy",
     "stripe-setup": "node --no-warnings tools/stripe_setup.js",
     "e2e": "node --no-warnings tools/e2e_stripe.js",
-    "check-key": "node --no-warnings tools/check_key.js"
+    "check-key": "node --no-warnings tools/check_key.js",
+    "mail-test": "node --no-warnings tools/mail_test.js"
   },
   "dependencies": {
     "bcryptjs": "3.0.3",
