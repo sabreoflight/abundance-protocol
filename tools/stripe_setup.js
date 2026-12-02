@@ -126,11 +126,11 @@ async function findOrCreateWebhook(url) {
     const acct = await stripe.accounts.retrieve();
     acctId = acct.id; acctName = acct.settings?.dashboard?.display_name || acct.business_profile?.name || '';
   } catch {
-    // A restricted key may not be allowed to read the account. Stripe ids carry the last 10 characters
-    // of the account id (price_1Uhz…7PUMSX96Fa…), so check an existing product instead.
-    const product = (await stripe.products.list({ limit: 1 })).data[0];
-    if (expect && product && product.id.includes(expect.slice(-10))) acctId = expect;
-    else if (expect) { console.error(`Refusing: can't confirm this key belongs to ${expect} (no account access and no matching product).`); process.exit(1); }
+    // A restricted key may not be allowed to read the account. Price ids carry the last 10 characters
+    // of the account id (price_1UhzNd7PUMSX96Fa… on acct_1UhzA57PUMSX96Fa), so check an existing price.
+    const price = (await stripe.prices.list({ limit: 1 })).data[0];
+    if (expect && price && price.id.includes(expect.slice(-10))) acctId = expect;
+    else if (expect) { console.error(`Refusing: can't confirm this key belongs to ${expect} (no account access and no matching price).`); process.exit(1); }
   }
   console.log(`Stripe ${live ? 'LIVE' : 'test'} mode · account ${acctId || 'unknown'}${acctName ? ` (${acctName})` : ''}\n`);
   if (expect && acctId !== expect) { console.error(`Refusing: this key belongs to ${acctId}, not ${expect}.`); process.exit(1); }
