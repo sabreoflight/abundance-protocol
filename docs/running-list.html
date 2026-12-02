@@ -38,10 +38,8 @@ code{color:#f2c46d;overflow-wrap:anywhere}
 <h2>Before launch</h2>
 <ol>
 
-<li class="now"><span class="tag you">You</span><b>Read over the Terms, Refund Policy and Disclaimer.</b>
-<p>They now cover the yearly renewal and renewal refunds. Read and mark them on the <a href="https://claude.ai/artifact/SD8aJfWMLrp68BCqTWARaA" style="color:#8fd3ff">policy review page</a>, where Claude has added three suggestions: who handles member data, a line about the morning email, and which law applies. The copy doc says to have the policies reviewed for your situation before launch.</p></li>
-<li><span class="tag both">Both</span><b>Launch.</b>
-<p>Merge daily-mission into main (your OK), then set <code>SALES_OPEN=1</code> on the host. That one setting turns the "Opening soon" page into the $19 offer.</p></li>
+<li class="now"><span class="tag both">Both</span><b>Launch: the only thing left.</b>
+<p>Merge daily-mission into main (your OK). Put the Stripe and SMTP2GO values from <code>.env.live</code> on Render, then set <code>SALES_OPEN=1</code>. That one setting turns the "Opening soon" page into the $19 offer. Claude watches the deploy and checks the live site. Afterwards, switch off the old webhook on the Human Planet Media Stripe account.</p></li>
 </ol>
 
 <h2>After launch, or someday</h2>
@@ -64,6 +62,7 @@ code{color:#f2c46d;overflow-wrap:anywhere}
 
 <h2>Done recently</h2>
 <ol>
+<li><span class="tag done">Done</span><b>Policies approved</b> (December 2): the Refund Policy, all 8 Terms sections and the Disclaimer marked "Looks good" on the <a href="https://claude.ai/artifact/SD8aJfWMLrp68BCqTWARaA" style="color:#8fd3ff">policy review page</a>. Claude's three optional additions (naming Stripe, SMTP2GO and Render as data handlers; a line about the morning email; governing law and disputes) were not taken. Any of them can be added later in a sentence.</li>
 <li><span class="tag done">Done</span><b>Daily Mission content approved</b> (December 2): all 35 mornings and the 2 reserve days marked "Looks good" on the <a href="https://claude.ai/artifact/PyGJ3vdB31krMnxSHotqbF" style="color:#8fd3ff">review page</a>, with no changes. New entries can go through the same page.</li>
 <li><span class="tag done">Done</span><b>The 8 flagged quotes</b> (December 2): Claude read each one word for word against its printed page scan, and all 8 match. One apostrophe was made curly, as the book prints it. Each entry now links to its page. Proof sheet: <a href="https://claude.ai/artifact/81gTyGu4cktGe5h9zhPdMY" style="color:#8fd3ff">quote check</a>.</li>
 <li><span class="tag done">Done</span><b>Checkout click-through</b> (December 2): you bought it in CA$ with the test card and landed on the welcome page. The site recorded the member with lessons open, the subscription, your password, and the Daily Mission through December 2, 2027. No errors.</li>
