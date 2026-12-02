@@ -1,21 +1,67 @@
 #!/usr/bin/env node
 // End-to-end test against a throwaway database. No network and no real Stripe account needed:
-// webhooks are signed locally with a test secret, exactly as Stripe signs them.
+// webhooks are signed locally with a test secret, exactly as Stripe signs them, and the few
+// Stripe API calls the app makes are answered by local stand-ins.
+//
+//   node tools/smoke_test.js            new pricing: $19 first (Protocol + Daily year), then $9/year
+//   node tools/smoke_test.js --legacy   old pricing: $9 one-time (what runs until both new prices are set)
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const LEGACY = process.argv.includes('--legacy');
+const ONCE = 'price_test_once', DAILY = 'price_test_daily';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ma-test-'));
+// Daily Mission test content: 2 entries per theme, 1 reserve, plus two entries that must be rejected.
+const dailyDir = path.join(tmp, 'daily');
+fs.mkdirSync(dailyDir);
+const entry = (id, extra = '') => `## ${id}\nquote: Quote ${id}.\nsource: test-src\nwhere: Chapter 1\nchecked: test\nreflection: Reflection ${id}.\nmission: Mission ${id}.\nprompt: Prompt ${id}?\n${extra}\n`;
+fs.writeFileSync(path.join(dailyDir, 'sources.md'), '## test-src\nauthor: Test Author\nwork: Test Work\nyear: 1900\nuse: quote\n\n## modern\nauthor: Modern Voice\nwork: Book\nyear: 2020\nuse: ideas\n');
+for (const t of ['vision', 'gratitude', 'release', 'work', 'give', 'unhurried', 'lookback']) {
+  fs.writeFileSync(path.join(dailyDir, `${t}.md`), `# ${t}\n\n${entry(`${t}-001`)}${entry(`${t}-002`)}`);
+}
+fs.appendFileSync(path.join(dailyDir, 'vision.md'), '\n## vision-bad1\nquote: Not allowed.\nsource: modern\nchecked: x\nmission: m\n\n## vision-bad2\nquote: Unchecked.\nsource: test-src\nmission: m\n');
+fs.writeFileSync(path.join(dailyDir, 'reserve.md'), '## reserve-001\nquote: Reserve quote.\nsource: test-src\nchecked: test\nmission: Reserve mission.\n');
 Object.assign(process.env, {
-  NODE_ENV: 'test', DATA_DIR: tmp, PORT: '0', SITE_URL: 'http://127.0.0.1', DEV_FAKE_CHECKOUT: '1',
+  NODE_ENV: 'test', DATA_DIR: tmp, DAILY_CONTENT_DIR: dailyDir, PORT: '0', SITE_URL: 'http://127.0.0.1', DEV_FAKE_CHECKOUT: '1',
   STRIPE_SECRET_KEY: 'sk_test_dummy', STRIPE_WEBHOOK_SECRET: 'whsec_test_local', STRIPE_PRICE_ID: 'price_test', SALES_OPEN: '1',
+  // Set explicitly (even to '') so values in a local .env can't leak into the test.
+  STRIPE_PRICE_PROTOCOL_ONCE: LEGACY ? '' : ONCE, STRIPE_PRICE_DAILY_YEARLY: LEGACY ? '' : DAILY, STRIPE_PORTAL_CONFIG: '', SMTP_URL: '', SMTP_HOST: '',
 });
+// Keep the "[mail disabled]" printouts out of the test output, but remember what was sent.
+const sent = [];
+const log = console.log;
+const warned = [];
+console.warn = (...a) => { const s = a.join(' '); if (s.startsWith('[daily')) warned.push(s); else log(...a); };
+console.log = (...a) => { const s = a.join(' '); if (s.startsWith('[mail disabled]')) sent.push(s); else if (!s.startsWith('DEV_FAKE_CHECKOUT')) log(...a); };
+
 const app = require('../server');
+const config = require('../lib/config');
+const db = require('../lib/db');
+const stripeApp = require('../lib/stripe');
 const stripe = require('stripe')('sk_test_dummy');
 
+// ---- Local stand-ins for the Stripe API calls the app makes ----
+const fake = { invoices: {}, created: [], canceled: [], portal: [], refunds: [] };
+stripeApp.invoices.retrieve = async (id) => { if (!fake.invoices[id]) throw Object.assign(new Error('No such invoice'), { code: 'resource_missing' }); return fake.invoices[id]; };
+stripeApp.invoicePayments.list = async () => ({ data: [] });
+stripeApp.subscriptions.cancel = async (id) => { fake.canceled.push(id); return { id, status: 'canceled' }; };
+stripeApp.checkout.sessions.create = async (params) => { fake.created.push(params); return { id: 'cs_test_fake', url: 'https://checkout.stripe.test/pay' }; };
+stripeApp.refunds.create = async (params) => { fake.refunds.push(params); return { id: 're_fake', status: 'succeeded' }; };
+stripeApp.billingPortal.sessions.create = async (params) => { fake.portal.push(params); return { url: 'https://billing.stripe.test/portal' }; };
+const sec = (ms) => Math.floor(ms / 1000);
+const YEAR = 365 * 864e5;
+const invoice = ({ id, email, customer, sub, pi, lines, reason = 'subscription_create', currency = 'cad', amount = 1900, end = Date.now() + YEAR }) => ({
+  id, object: 'invoice', status: 'paid', customer, customer_email: email, customer_name: 'Grace Hopper', currency, amount_paid: amount, billing_reason: reason,
+  parent: { type: 'subscription_details', subscription_details: { subscription: sub } },
+  payments: { data: [{ status: 'paid', payment: { type: 'payment_intent', payment_intent: pi } }] },
+  lines: { data: lines.map((p) => ({ pricing: { price_details: { price: p } }, period: { start: sec(Date.now()), end: sec(end) } })) },
+});
+
 let pass = 0, fail = 0;
-const ok = (cond, msg) => { if (cond) { pass++; console.log('  ✓', msg); } else { fail++; console.log('  ✗', msg); } };
+const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail++; log('  ✗', msg); } };
 
 (async () => {
+  log(`Mode: ${LEGACY ? 'legacy ($9 one-time)' : 'subscription ($19, then $9/year)'}`);
   const server = app.listen(0);
   const base = `http://127.0.0.1:${server.address().port}`;
   let cookie = '';
@@ -24,12 +70,32 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  ✓', msg); } els
     const sc = r.headers.get('set-cookie'); if (sc && sc.startsWith('ma_session=')) cookie = sc.split(';')[0];
     return r;
   };
-  const form = (o) => ({ method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(o).toString() });
+  const form = (o, headers = {}) => ({ method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', ...headers }, body: new URLSearchParams(o).toString() });
+  const send = async (event) => {
+    const payload = JSON.stringify(event);
+    const header = stripe.webhooks.generateTestHeaderString({ payload, secret: 'whsec_test_local' });
+    return fetch(base + '/stripe/webhook', { method: 'POST', headers: { 'content-type': 'application/json', 'stripe-signature': header }, body: payload });
+  };
+  const userBy = (email) => db.prepare('SELECT * FROM users WHERE email = ?').get(email);
 
-  console.log('Public pages');
-  let r = await req('/'); let home = await r.text(); ok(r.status === 200 && home.includes('Abundance is a practice'), 'sales page renders');
+  log('Public pages');
+  let r = await req('/'); const home = await r.text(); ok(r.status === 200 && home.includes('Abundance is a practice'), 'sales page renders');
   ok(home.includes('property="og:image"') && home.includes('twitter:card'), 'social share tags present');
   ok(!/poster="\//.test(home), 'video posters use base-path-safe relative URLs');
+  if (LEGACY) {
+    ok(home.includes('Begin the Protocol — $9') && home.includes('One payment · Lifetime access'), 'legacy price shown ($9, one payment)');
+    ok(!home.includes('$19') && !home.includes('Daily Mission'), 'no new pricing copy in legacy mode');
+  } else {
+    ok(home.includes('Begin the Protocol — $19') && home.includes('<small>USD</small>'), 'price shows $19 USD by default');
+    ok(home.includes('Then $9 USD a year to keep the Daily Mission coming'), 'renewal is disclosed beside the price');
+    ok(home.includes('then $9/year · 7-day refund'), 'button fine print discloses the renewal');
+    ok(home.includes('What happens after the first year?') && home.includes('What is the Daily Mission?'), 'new FAQ entries present');
+    ok(!home.includes('One payment · Lifetime access') && !home.includes('One-time payment'), 'no "one payment" copy left');
+    r = await req('/', { headers: { 'cf-ipcountry': 'CA' } }); const ca = await r.text();
+    ok(ca.includes('<small>CAD</small>') && ca.includes('Then $9 CAD a year'), 'visitors in Canada see CAD');
+    r = await req('/refund'); ok((await r.text()).includes('within 7 days of a yearly renewal'), 'refund policy covers renewals');
+    r = await req('/terms'); ok((await r.text()).includes('renews automatically at $9 a year'), 'terms describe the yearly renewal');
+  }
   r = await req('/media/preview-lesson-2-v2.mp4', { headers: { range: 'bytes=0-99' } }); ok(r.status === 206, 'free preview lesson is public');
   r = await req('/og.jpg'); ok(r.status === 200 && r.headers.get('content-type').includes('image'), 'share image served');
   for (const p of ['/terms', '/refund', '/disclaimer', '/login', '/forgot']) { r = await req(p); ok(r.status === 200, `${p} renders`); }
@@ -38,7 +104,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  ✓', msg); } els
   r = await req('/download/worksheet_ep0_the_foundation.pdf'); ok(r.status === 303, 'downloads are protected');
   r = await req('/', { method: 'POST', headers: { origin: 'https://evil.example' } }); ok(r.status === 403, 'cross-site POST rejected');
 
-  console.log('Purchase (simulated checkout)');
+  log('Purchase (simulated checkout)');
   r = await req('/dev/checkout', form({ name: 'Ada Lovelace', email: 'ada@example.com' }));
   const welcome = r.headers.get('location'); ok(welcome.startsWith('/welcome?session_id=cs_dev_'), 'checkout redirects to welcome');
   r = await req(welcome); let html = await r.text();
@@ -46,10 +112,16 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  ✓', msg); } els
   const token = html.match(/name="token" value="([^"]+)"/)[1];
   r = await req('/set-password', form({ token, password: 'short', confirm: 'short' })); ok(r.status === 400, 'short password rejected');
   r = await req('/set-password', form({ token, password: 'abundance123', confirm: 'abundance123' }));
-  ok(r.status === 303 && r.headers.get('location') === '/app' && cookie, 'password set and signed in');
+  ok(r.status === 303 && r.headers.get('location') === '/app/today' && cookie, 'password set and signed in (lands on Today)');
   r = await req('/set-password', form({ token, password: 'abundance123', confirm: 'abundance123' })); ok(r.status === 400, 'set-password link is one-time');
+  ok(sent.some((m) => m.includes('To: ada@example.com') && m.includes('access is ready')), 'access email (C1) sent');
+  if (!LEGACY) {
+    const ada = userBy('ada@example.com');
+    ok(ada.access === 1 && ada.daily_until > Date.now() + YEAR - 864e5, 'purchase grants the lessons and a year of the Daily Mission');
+    ok(sent.some((m) => m.includes('To: ada@example.com') && m.includes('renews at $9 USD a year')), 'C1 mentions the $9/year renewal');
+  }
 
-  console.log('Course area');
+  log('Course area');
   r = await req('/app'); html = await r.text(); ok(r.status === 200 && html.includes('0 of 8 lessons'), 'dashboard shows 8 lessons');
   r = await req('/app/lesson/the-foundation'); ok(r.status === 200 && (await r.text()).includes('Three takeaways'), 'lesson page renders');
   r = await req('/media/lesson/the-foundation', { headers: { range: 'bytes=0-1023' } }); ok(r.status === 206 && r.headers.get('content-range'), 'video streams with range requests');
@@ -57,45 +129,351 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  ✓', msg); } els
   r = await req('/download/..%2F..%2Fdata%2Fapp.db'); ok(r.status === 404, 'path traversal blocked');
   r = await req('/app/lesson/the-foundation/complete', { method: 'POST' }); ok(r.headers.get('location') === '/app/lesson/choosing-abundance', 'mark complete moves to next lesson');
   r = await req('/app'); ok((await r.text()).includes('1 of 8 lessons'), 'progress recorded');
+  r = await req('/account'); html = await r.text();
+  if (LEGACY) ok(html.includes('Lifetime · Purchased'), 'account shows lifetime access');
+  else {
+    ok(html.includes('Yours for life') && html.includes('Active · Renews'), 'account shows lessons for life + Daily Mission renewal');
+    db.prepare('UPDATE users SET stripe_customer_id = ? WHERE email = ?').run('cus_ada', 'ada@example.com');
+    r = await req('/account'); ok((await r.text()).includes('Manage billing'), 'account offers Manage billing for Stripe customers');
+    r = await req('/account/billing', { method: 'POST' });
+    ok(r.status === 303 && r.headers.get('location') === 'https://billing.stripe.test/portal' && fake.portal[0]?.customer === 'cus_ada', 'Manage billing opens the Stripe Customer Portal');
+  }
 
-  console.log('Sign out and back in');
+  log('Sign out and back in');
   r = await req('/logout', { method: 'POST' }); cookie = '';
   r = await req('/login', form({ email: 'ada@example.com', password: 'wrong-password' })); ok(r.status === 401, 'wrong password rejected');
   r = await req('/login', form({ email: 'ADA@example.com', password: 'abundance123', next: '/app' })); ok(r.status === 303 && cookie, 'sign in works (email case-insensitive)');
 
-  console.log('Stripe webhooks (signed locally)');
-  const send = async (event) => {
-    const payload = JSON.stringify(event);
-    const header = stripe.webhooks.generateTestHeaderString({ payload, secret: 'whsec_test_local' });
-    return fetch(base + '/stripe/webhook', { method: 'POST', headers: { 'content-type': 'application/json', 'stripe-signature': header }, body: payload });
-  };
+  log('Real checkout (Stripe Checkout Session parameters)');
+  config.DEV_FAKE_CHECKOUT = false; cookie = '';
+  r = await req('/checkout', form({}, { 'cf-ipcountry': 'CA' }));
+  const params = fake.created.at(-1);
+  ok(r.status === 303 && r.headers.get('location') === 'https://checkout.stripe.test/pay', 'checkout redirects to Stripe');
+  if (LEGACY) ok(params.mode === 'payment' && params.line_items[0].price === 'price_test', 'legacy checkout: one-time $9');
+  else {
+    ok(params.mode === 'subscription' && params.line_items.map((l) => l.price).join() === `${ONCE},${DAILY}`, 'checkout: subscription with the one-time + yearly lines');
+    ok(params.currency === 'cad', 'checkout charges visitors in Canada in CAD');
+    ok(params.metadata.course_id === 'abundance-protocol' && params.branding_settings.display_name === 'Mission Abundance', 'checkout is tagged ours and shows "Mission Abundance"');
+    ok(/renews at \$9 CAD a year/.test(params.custom_text.submit.message), 'checkout text discloses the renewal');
+    await req('/checkout', form({})); ok(fake.created.at(-1).currency === 'usd', 'checkout charges everyone else in USD');
+  }
+
+  log('Stripe webhooks (signed locally)');
   r = await fetch(base + '/stripe/webhook', { method: 'POST', headers: { 'content-type': 'application/json', 'stripe-signature': 't=1,v1=bad' }, body: '{}' });
   ok(r.status === 400, 'unsigned webhook rejected');
-  const db = require('../lib/db');
-  const hpm = { id: 'cs_test_hpm', object: 'checkout.session', payment_status: 'paid', amount_total: 9900, currency: 'cad', payment_intent: 'pi_hpm', customer_details: { email: 'client@example.com', name: 'HPM Client' }, metadata: {} };
+  const hpm = { id: 'cs_test_hpm', object: 'checkout.session', mode: 'payment', payment_status: 'paid', amount_total: 50000, currency: 'cad', payment_intent: 'pi_hpm', customer_details: { email: 'client@example.com' }, metadata: {} };
   r = await send({ id: 'evt_hpm', type: 'checkout.session.completed', data: { object: hpm } });
-  ok(r.status === 200 && !db.prepare('SELECT 1 FROM users WHERE email = ?').get('client@example.com'), "another app's checkout on the shared Stripe account is ignored");
-  const cs = { id: 'cs_test_webhook1', object: 'checkout.session', payment_status: 'paid', amount_total: 900, currency: 'usd', payment_intent: 'pi_test_123', customer_details: { email: 'grace@example.com', name: 'Grace Hopper' }, metadata: { course_id: 'abundance-protocol' } };
-  r = await send({ id: 'evt_1', type: 'checkout.session.completed', data: { object: cs } }); ok(r.status === 200, 'checkout.session.completed accepted');
-  r = await send({ id: 'evt_1b', type: 'checkout.session.completed', data: { object: cs } }); ok(r.status === 200, 'duplicate webhook is harmless');
-  const g = db.prepare('SELECT * FROM users WHERE email = ?').get('grace@example.com'); ok(g && g.access === 1, 'webhook granted access');
-  ok(db.prepare('SELECT COUNT(*) n FROM purchases WHERE stripe_session_id = ?').get('cs_test_webhook1').n === 1, 'only one purchase recorded');
-  r = await send({ id: 'evt_2', type: 'charge.refunded', data: { object: { id: 'ch_1', object: 'charge', refunded: true, payment_intent: 'pi_test_123', amount_refunded: 900, currency: 'usd' } } });
-  ok(r.status === 200 && db.prepare('SELECT access FROM users WHERE email = ?').get('grace@example.com').access === 0, 'refund revokes access');
+  ok(r.status === 200 && !userBy('client@example.com'), "another app's checkout on the shared Stripe account is ignored");
 
-  console.log('Opening soon (SALES_OPEN off)');
-  const config = require('../lib/config');
+  if (LEGACY) {
+    const cs = { id: 'cs_test_webhook1', object: 'checkout.session', mode: 'payment', payment_status: 'paid', amount_total: 900, currency: 'usd', payment_intent: 'pi_test_123', customer_details: { email: 'grace@example.com', name: 'Grace Hopper' }, metadata: { course_id: 'abundance-protocol' } };
+    r = await send({ id: 'evt_1', type: 'checkout.session.completed', data: { object: cs } }); ok(r.status === 200, 'checkout.session.completed accepted');
+    r = await send({ id: 'evt_1b', type: 'checkout.session.completed', data: { object: cs } }); ok(r.status === 200, 'duplicate webhook is harmless');
+    ok(userBy('grace@example.com')?.access === 1, 'webhook granted access');
+    ok(db.prepare('SELECT COUNT(*) n FROM purchases WHERE stripe_session_id = ?').get('cs_test_webhook1').n === 1, 'only one purchase recorded');
+    r = await send({ id: 'evt_2', type: 'charge.refunded', data: { object: { id: 'ch_1', object: 'charge', refunded: true, payment_intent: 'pi_test_123', amount_refunded: 900, currency: 'usd' } } });
+    ok(r.status === 200 && userBy('grace@example.com').access === 0, 'refund revokes access');
+  } else {
+    const end1 = Date.now() + YEAR;
+    fake.invoices.in_first = invoice({ id: 'in_first', email: 'grace@example.com', customer: 'cus_grace', sub: 'sub_grace', pi: 'pi_first', lines: [ONCE, DAILY], end: end1 });
+    const cs = { id: 'cs_test_sub1', object: 'checkout.session', mode: 'subscription', payment_status: 'paid', invoice: 'in_first', metadata: { course_id: 'abundance-protocol' } };
+    r = await send({ id: 'evt_1', type: 'checkout.session.completed', data: { object: cs } }); ok(r.status === 200, 'checkout.session.completed (subscription) accepted');
+    r = await send({ id: 'evt_1b', type: 'invoice.paid', data: { object: { id: 'in_first', object: 'invoice' } } }); ok(r.status === 200, 'invoice.paid for the same first invoice is harmless');
+    let g = userBy('grace@example.com');
+    ok(g?.access === 1, 'first payment grants the lessons for life');
+    ok(Math.abs(g.daily_until - end1) < 2000, 'daily_until set to the end of the paid year');
+    ok(g.stripe_customer_id === 'cus_grace' && g.stripe_subscription_id === 'sub_grace' && g.currency === 'cad', 'Stripe customer, subscription and currency stored');
+    ok(db.prepare("SELECT COUNT(*) n FROM purchases WHERE user_id = ? AND kind = 'first'").get(g.id).n === 1, 'only one purchase recorded');
+    ok(sent.filter((m) => m.includes('To: grace@example.com') && m.includes('access is ready')).length === 1, 'access email sent once');
+
+    fake.invoices.in_other = invoice({ id: 'in_other', email: 'client@example.com', customer: 'cus_x', sub: 'sub_x', pi: 'pi_x', lines: ['price_someone_else'] });
+    r = await send({ id: 'evt_o', type: 'invoice.paid', data: { object: { id: 'in_other' } } });
+    ok(r.status === 200 && !userBy('client@example.com'), "another app's invoice is ignored");
+
+    const end2 = end1 + YEAR;
+    fake.invoices.in_renew = invoice({ id: 'in_renew', email: 'grace@example.com', customer: 'cus_grace', sub: 'sub_grace', pi: 'pi_renew', lines: [DAILY], reason: 'subscription_cycle', amount: 900, end: end2 });
+    r = await send({ id: 'evt_3', type: 'invoice.paid', data: { object: { id: 'in_renew' } } });
+    g = userBy('grace@example.com');
+    ok(r.status === 200 && Math.abs(g.daily_until - end2) < 2000 && g.access === 1, 'renewal extends the Daily Mission by a year');
+
+    r = await send({ id: 'evt_4', type: 'customer.subscription.updated', data: { object: { id: 'sub_grace', object: 'subscription', status: 'active', cancel_at_period_end: true, cancel_at: sec(end2), items: { data: [{ current_period_end: sec(end2) }] } } } });
+    g = userBy('grace@example.com'); ok(r.status === 200 && g.sub_cancel_at && require('../lib/billing').dailyState(g).state === 'ending', 'cancelling in the portal marks it "won\'t renew"');
+
+    r = await send({ id: 'evt_5', type: 'charge.refunded', data: { object: { id: 'ch_r', object: 'charge', refunded: true, payment_intent: 'pi_renew', amount_refunded: 900, currency: 'cad' } } });
+    g = userBy('grace@example.com');
+    ok(r.status === 200 && g.access === 1 && g.daily_until <= Date.now(), 'refunded renewal ends only the Daily Mission');
+    ok(require('../lib/daily').status(g).lapsed, 'and at once: today is no longer paid for (not at midnight)');
+    ok(fake.canceled.includes('sub_grace'), 'refund cancels the subscription so nothing renews');
+    ok(sent.some((m) => m.includes('To: grace@example.com') && m.includes("Daily Mission has ended and won't renew") && m.includes('$9 CAD')), 'renewal refund email (C7R) sent');
+
+    r = await send({ id: 'evt_6', type: 'charge.refunded', data: { object: { id: 'ch_f', object: 'charge', refunded: true, payment_intent: 'pi_first', amount_refunded: 1900, currency: 'cad' } } });
+    ok(r.status === 200 && userBy('grace@example.com').access === 0, 'refunded first payment closes the lessons too');
+    r = await send({ id: 'evt_6b', type: 'charge.refunded', data: { object: { id: 'ch_f', object: 'charge', refunded: true, payment_intent: 'pi_first', amount_refunded: 1900, currency: 'cad' } } });
+    ok(r.status === 200 && sent.filter((m) => m.includes('To: grace@example.com') && m.includes('Your refund of $19 CAD')).length === 1, 'duplicate refund webhook is harmless');
+
+    log('Disputes and fraud warnings');
+    const buyFirst = async (who) => {
+      fake.invoices[`in_${who}`] = invoice({ id: `in_${who}`, email: `${who}@example.com`, customer: `cus_${who}`, sub: `sub_${who}`, pi: `pi_${who}`, lines: [ONCE, DAILY] });
+      await send({ id: `evt_buy_${who}`, type: 'invoice.paid', data: { object: { id: `in_${who}` } } });
+      return userBy(`${who}@example.com`);
+    };
+    const dispute = (who, extra = {}) => ({ id: `dp_${who}`, object: 'dispute', charge: `ch_${who}`, payment_intent: `pi_${who}`, amount: 1900, currency: 'cad', reason: 'fraudulent', status: 'needs_response', ...extra });
+    let d = await buyFirst('dora');
+    ok(d.access === 1, 'Dora buys: lessons open');
+    const mailsBefore = sent.length;
+    r = await send({ id: 'evt_d1', type: 'charge.dispute.created', data: { object: dispute('dora') } });
+    d = userBy('dora@example.com');
+    ok(r.status === 200 && d.access === 0 && d.daily_until <= Date.now(), 'a dispute closes the lessons and the Daily Mission');
+    ok(fake.canceled.includes('sub_dora'), 'and cancels the subscription so the bank sees no further charges');
+    ok(db.prepare("SELECT status FROM purchases WHERE payment_intent = 'pi_dora'").get().status === 'disputed', 'purchase marked disputed');
+    ok(sent.length === mailsBefore, 'no email to a disputing buyer');
+    r = await send({ id: 'evt_d1b', type: 'charge.dispute.created', data: { object: dispute('dora') } });
+    ok(r.status === 200, 'a repeated dispute event is harmless');
+    r = await send({ id: 'evt_d2', type: 'charge.dispute.closed', data: { object: dispute('dora', { status: 'lost' }) } });
+    ok(userBy('dora@example.com').access === 0, 'dispute lost: stays closed');
+    r = await send({ id: 'evt_d3', type: 'charge.dispute.closed', data: { object: dispute('dora', { status: 'won' }) } });
+    d = userBy('dora@example.com');
+    ok(r.status === 200 && d.access === 1 && d.daily_until <= Date.now(), 'dispute won: the lessons come back; the Daily Mission stays ended');
+    r = await send({ id: 'evt_d4', type: 'charge.dispute.created', data: { object: dispute('stranger', { payment_intent: 'pi_not_ours' }) } });
+    ok(r.status === 200, "another app's dispute is ignored");
+
+    let e = await buyFirst('eve');
+    const efw = (extra = {}) => ({ id: 'issfr_eve', object: 'radar.early_fraud_warning', actionable: true, charge: 'ch_eve', payment_intent: 'pi_eve', fraud_type: 'made_with_stolen_card', ...extra });
+    r = await send({ id: 'evt_f0', type: 'radar.early_fraud_warning.created', data: { object: efw({ actionable: false }) } });
+    ok(r.status === 200 && fake.refunds.length === 0, 'a fraud warning Stripe marks not actionable changes nothing');
+    r = await send({ id: 'evt_f1', type: 'radar.early_fraud_warning.created', data: { object: efw() } });
+    ok(r.status === 200 && fake.refunds.length === 1 && fake.refunds[0].payment_intent === 'pi_eve' && fake.refunds[0].reason === 'fraudulent', 'a fraud warning refunds the payment at once (cheaper than a dispute)');
+    r = await send({ id: 'evt_f2', type: 'radar.early_fraud_warning.created', data: { object: efw({ payment_intent: 'pi_not_ours' }) } });
+    ok(r.status === 200 && fake.refunds.length === 1, "another app's fraud warning is ignored");
+    r = await send({ id: 'evt_f3', type: 'charge.refunded', data: { object: { id: 'ch_eve', object: 'charge', refunded: true, payment_intent: 'pi_eve', amount_refunded: 1900, currency: 'cad' } } });
+    e = userBy('eve@example.com');
+    ok(e.access === 0 && fake.canceled.includes('sub_eve'), 'the refund that follows closes access and cancels the subscription');
+    ok(fake.created.length > 0 && fake.created.every((c) => c.integration_identifier === 'mission-abundance-checkout-qmvtxkra'), 'every checkout carries the Mission Abundance label');
+  }
+
+  if (!LEGACY) {
+    log('Daily Mission: days, locks, time zones, no repeats');
+    const daily = require('../lib/daily');
+    const dc = require('../lib/dailyContent');
+    const T = (y, mo, d, h, mi = 0) => Date.UTC(y, mo - 1, d, h, mi); // UTC instants
+    const real = dc.load(path.join(__dirname, '..', 'content', 'daily'));
+    ok(real.errors.length === 0 && Object.values(real.pools).every((p) => p.length >= 1), `real content files load cleanly (${Object.values(real.pools).flat().length} entries)`);
+    const fx = daily.contentInfo();
+    ok(fx.pools.vision.length === 2 && fx.errors.some((e) => e.includes('vision-bad1') && e.includes('ideas-only')) && fx.errors.some((e) => e.includes('vision-bad2') && e.includes('not checked')),
+      'quotes from ideas-only sources, and unchecked quotes, are refused');
+
+    const mk = (email, tz) => {
+      db.prepare('INSERT INTO users (email, access, created_at, purchased_at, daily_until) VALUES (?, 1, ?, ?, ?)').run(email, T(2026, 12, 1, 15), T(2026, 12, 1, 15), T(2027, 12, 1, 15));
+      const u = userBy(email);
+      db.prepare("INSERT INTO purchases (user_id, stripe_invoice_id, amount, currency, status, kind, created_at) VALUES (?, ?, 1900, 'cad', 'paid', 'first', ?)").run(u.id, `in_${email}`, T(2026, 12, 1, 15));
+      daily.ensurePrefs(u, { tz, now: T(2026, 12, 1, 15) });
+      return () => userBy(email);
+    };
+    const A = mk('toronto@example.com', 'America/Toronto');   // bought Tue Dec 1, 10:00 in Toronto
+    const B = mk('vancouver@example.com', 'America/Vancouver'); // same moment: Tue Dec 1, 07:00 in Vancouver
+
+    let now = T(2026, 12, 1, 15);
+    let d = daily.day(A(), 1, now);
+    ok(d.status === 'today' && d.date === '2026-12-01' && d.theme === 'gratitude' && d.entry.id === 'gratitude-001', 'Day 1 is the purchase date; Tuesday is a gratitude day');
+    d = daily.day(A(), 2, now);
+    ok(d.status === 'future' && !d.entry && d.teaser === daily.THEMES.release.teaser, 'tomorrow is locked: theme and teaser only, no content');
+    d = daily.day(A(), 5, now);
+    ok(d.status === 'future' && !d.entry && !d.teaser, 'later days show nothing at all');
+    ok(!db.prepare("SELECT 1 FROM daily_served WHERE user_id = ? AND local_date > '2026-12-01'").get(A().id), 'nothing is served ahead of time');
+
+    now = T(2026, 12, 9, 6, 30); // Toronto: Wed Dec 9, 01:30 · Vancouver: Tue Dec 8, 22:30
+    ok(daily.status(A(), now).n === 9 && daily.status(B(), now).n === 8, 'each member counts days in their own time zone');
+    d = daily.day(A(), 9, now); ok(d.status === 'today' && d.theme === 'release' && d.entry.id === 'release-001', 'a new day opens at local midnight');
+    d = daily.day(A(), 1, now); ok(d.status === 'past' && d.entry.id === 'gratitude-001', 'looking back shows the same page as that morning');
+    d = daily.day(A(), 8, now); ok(d.status === 'past' && d.entry.id === 'gratitude-002', 'a missed day is readable, with the next unseen entry');
+    d = daily.day(A(), 10, now); ok(d.status === 'future' && !d.entry, 'still no looking ahead');
+    d = daily.day(B(), 8, now); ok(d.status === 'today' && d.entry.id === 'gratitude-001', "each member has their own sequence (B's Tuesday starts at gratitude-001)");
+
+    ok(daily.saveJournal(A(), 9, 'A private note.', now) && daily.day(A(), 9, now).journal === 'A private note.', 'journal saves for today');
+    ok(daily.saveJournal(A(), 3, 'Looking back.', now) && !daily.saveJournal(A(), 10, 'ahead', now), 'journal works on past days, never future ones');
+    ok(daily.lightToday(A(), now) && daily.day(A(), 9, now).lit, "lighting today's star works");
+
+    for (const [y, m, dd, n] of [[2026, 12, 15, 15], [2026, 12, 22, 22]]) daily.day(A(), n, T(y, m, dd, 15));
+    const ids = db.prepare('SELECT entry_id FROM daily_served WHERE user_id = ?').all(A().id).map((r) => r.entry_id);
+    ok(ids.includes('reserve-001') && ids.includes('fallback:2026-12-22') && warned.some((w) => w.includes('gratitude pool ran dry')), 'a dry pool serves a reserve light day, then a plain fallback, with a warning');
+    ok(new Set(ids).size === ids.length, `no entry is ever served twice to a member (${ids.length} days)`);
+    ok(daily.runway(T(2026, 12, 22, 15)).themes.gratitude.left === 0 && !daily.runway(T(2026, 12, 22, 15)).ok, 'runway report flags the empty pool');
+
+    db.prepare('UPDATE users SET daily_until = ? WHERE id = ?').run(T(2026, 12, 23, 5), A().id); // paid through Tue Dec 22 (Toronto)
+    now = T(2026, 12, 24, 15);
+    ok(daily.day(A(), 24, now).status === 'lapsed' && !daily.day(A(), 24, now).entry && !daily.lightToday(A(), now), 'after the paid year ends, new days are not served');
+    ok(daily.day(A(), 23, now).status === 'lapsed' && daily.day(A(), 9, now).entry.id === 'release-001', 'earlier pages stay readable after a lapse');
+
+    daily.saveJournal(B(), 8, 'Before beginning again.', T(2026, 12, 8, 20));
+    const s = daily.beginAgain(B(), T(2026, 12, 9, 20)); // Wed Dec 9 in Vancouver
+    ok(s.n === 1 && daily.day(B(), 1, T(2026, 12, 9, 20)).entry.id === 'release-001', 'Begin again restarts at Day 1');
+    ok(db.prepare("SELECT body FROM journal WHERE user_id = ? AND local_date = '2026-12-08'").get(B().id)?.body === 'Before beginning again.', 'Begin again keeps the journal');
+  }
+
+  if (!LEGACY) {
+    log('Daily Mission screens');
+    const daily = require('../lib/daily');
+    cookie = '';
+    r = await req('/login', form({ email: 'ada@example.com', password: 'abundance123' }));
+    ok(r.status === 303 && r.headers.get('location') === '/app/today', 'signing in lands on Today');
+    const ada = () => userBy('ada@example.com');
+    const DAY = 864e5;
+    // Put Ada on Day 4: her Day 1 was three days ago (in her zone).
+    const p0 = daily.ensurePrefs(ada());
+    db.prepare('UPDATE daily_prefs SET start_date = ? WHERE user_id = ?').run(daily.localDate(p0.tz, Date.now() - 3 * DAY), ada().id);
+    const tTheme = daily.status(ada()).theme;
+    r = await req('/app/today'); html = await r.text();
+    ok(r.status === 200 && html.includes('<span class="daynum">Day 4</span>') && html.includes(`Quote ${tTheme}-001.`) && html.includes("Light today's star"), "Today shows Day 4 with today's quote and the star button");
+    ok(html.includes('class="rhythm"') && html.includes('This week\'s constellation') && html.includes('<h3 class="tight">Tomorrow</h3>'), 'rhythm strip, this week\'s constellation and the Tomorrow card');
+    ok(html.includes('Continue Lesson 2'), '"Continue Lesson N" card while lessons remain');
+    ok(html.includes('aria-current="page">Today</a>') && html.includes('href="/app/sky"') && html.includes('href="/app/reminders"'), 'member menu');
+    const tom = daily.tomorrow(ada());
+    ok(html.includes(daily.THEMES[tom.theme].teaser) && !html.includes(`Quote ${tom.theme}-001.`) || tom.theme === tTheme, "Tomorrow card shows the theme and teaser, not tomorrow's content");
+
+    r = await req('/app/day/5'); html = await r.text();
+    ok(r.status === 200 && html.includes("This morning hasn't arrived yet") && !/Quote [a-z]+-\d+\./.test(html), 'Day 5 (tomorrow): the "not yet" page, no content');
+    r = await req('/app/day/9'); html = await r.text();
+    ok(r.status === 200 && html.includes("This morning hasn't arrived yet") && !/Quote [a-z]+-\d+\./.test(html) && !html.includes(daily.THEMES[daily.day(ada(), 9).theme].teaser), 'Day 9: only its date, no teaser, no content');
+    ok(!db.prepare('SELECT 1 FROM daily_served WHERE user_id = ? AND day_n > 4').get(ada().id), 'nothing ahead was served');
+    r = await req('/app/day/4'); ok(r.status === 303 && r.headers.get('location') === '/app/today', "today's number goes to Today");
+    r = await req('/app/day/0'); ok(r.status === 404, 'Day 0 does not exist');
+
+    r = await req('/app/day/1'); html = await r.text();
+    ok(r.status === 200 && html.includes("You're looking back at Day 1") && html.includes("You missed this morning, and that's fine") && /Quote [a-z]+-\d+\./.test(html), 'a missed past day opens to read, gently');
+    r = await req('/app/day/1', form({ body: 'Reading this later.' })); ok(r.headers.get('location') === '/app/day/1?saved=1', 'saving a note on a past day');
+    r = await req('/app/day/6', form({ body: 'From the future', light: '1' }));
+    ok(r.headers.get('location') === '/app/today' && !db.prepare("SELECT 1 FROM journal WHERE user_id = ? AND body = 'From the future'").get(ada().id), 'writing to a future day is refused');
+    r = await req('/app/day/4', form({ body: 'Showed up today.', light: '1' })); ok(r.headers.get('location') === '/app/today?saved=1', 'lighting today\'s star with a note');
+    r = await req('/app/today?saved=1'); html = await r.text();
+    ok(html.includes("Today's star is lit") && html.includes('Showed up today.') && html.includes('Saved.'), 'Today shows the lit star and the saved note');
+
+    r = await req('/app/sky'); html = await r.text();
+    ok(r.status === 200 && html.includes('Your night sky') && html.includes('<b>1</b><span>mornings you showed up</span>') && html.includes('<b>3</b><span>quiet mornings'), 'My sky: 1 lit, 3 quiet mornings');
+    ok(html.includes('href="/app/day/1" aria-label="Day 1') && html.includes('aria-label="Day 5 opens'), 'past stars open their page; future stars only say when they open');
+    r = await req('/app/journal'); html = await r.text();
+    ok(html.includes('Showed up today.') && html.includes('Reading this later.') && html.includes('A note from your first morning'), 'Journal lists every note, newest first, with the first-morning note');
+    const list = html.slice(html.indexOf('aria-label="Filter by theme"'));
+    ok(list.indexOf('Showed up today.') > -1 && list.indexOf('Showed up today.') < list.indexOf('Reading this later.'), 'newest first');
+    r = await req('/app/journal?q=zzz'); ok((await r.text()).includes('No entries match'), 'journal search');
+    const st = daily.status(ada()), noteThemes = [st.theme, daily.themeOf(st.start)];
+    r = await req(`/app/journal?theme=${st.theme}`); html = await r.text();
+    ok(html.includes('<p class="body">Showed up today.'), "journal theme filter keeps that theme's notes");
+    const other = Object.keys(daily.THEMES).find((t) => !noteThemes.includes(t));
+    r = await req(`/app/journal?theme=${other}`); ok((await r.text()).includes('No entries match'), 'journal theme filter hides other themes');
+
+    r = await req('/app/reminders'); ok(r.status === 200 && (await r.text()).includes('Morning reminders'), 'Reminders page');
+    r = await req('/app/reminders', form({ tz: 'America/Vancouver', send_time: '6:30' }));
+    let pr = daily.getPrefs(ada().id);
+    ok(r.headers.get('location') === '/app/reminders?saved=1' && pr.tz === 'America/Vancouver' && pr.send_hour === 6 && pr.send_minute === 30 && pr.email_on === 0 && pr.tz_auto === 0, 'Reminders saves time, zone and email off');
+    await req('/app/tz', form({ tz: 'Europe/London' }));
+    ok(daily.getPrefs(ada().id).tz === 'America/Vancouver', "the browser's zone never overrides one the member chose");
+    r = await req('/app/begin-again'); ok((await r.text()).includes('Begin again at Day 1?'), 'Begin again asks once to confirm');
+    r = await req('/app/begin-again', form({}));
+    ok(r.headers.get('location') === '/app/reminders?saved=begin' && daily.status(ada()).n === 1 && db.prepare('SELECT COUNT(*) n FROM journal WHERE user_id = ?').get(ada().id).n === 2, 'Begin again: Day 1, journal kept');
+
+    r = await req('/dev/email/daily'); html = await r.text();
+    ok(r.status === 200 && html.includes('mission is ready') && html.includes("Open today's mission") && html.includes('/daily/stop?token=') && !/Quote [a-z]+-\d+\./.test(html), 'morning email preview: an invitation, never the content');
+
+    db.prepare('UPDATE users SET daily_until = ? WHERE id = ?').run(Date.now() - 2 * DAY, ada().id);
+    r = await req('/app/today'); html = await r.text();
+    ok(html.includes('Your Daily Mission is resting.') && html.includes('name="plan" value="daily"') && !html.includes("Light today's star"), 'lapsed: Today shows a calm renewal card instead of a new page');
+    r = await req('/app/journal'); ok((await r.text()).includes('Showed up today.'), 'lapsed: the journal stays open');
+    cookie = '';
+  }
+
+  if (!LEGACY) {
+    log('Soft stars, morning emails, stop link, renewal reminders');
+    const daily = require('../lib/daily');
+    const dailyEmail = require('../lib/dailyEmail');
+    const T = (y, mo, d, h, mi = 0) => Date.UTC(y, mo - 1, d, h, mi);
+    const DAY = 864e5;
+    const mkM = (email, tz, { sub = 'sub_' + email } = {}) => {
+      db.prepare("INSERT INTO users (email, name, access, created_at, purchased_at, daily_until, currency, stripe_subscription_id, sub_status) VALUES (?, 'Test Member', 1, ?, ?, ?, 'cad', ?, 'active')")
+        .run(email, T(2026, 12, 1, 15), T(2026, 12, 1, 15), T(2027, 12, 1, 15), sub);
+      const u = userBy(email);
+      db.prepare("INSERT INTO purchases (user_id, stripe_invoice_id, amount, currency, status, kind, created_at) VALUES (?, ?, 1900, 'cad', 'paid', 'first', ?)").run(u.id, `in_${email}`, T(2026, 12, 1, 15));
+      daily.ensurePrefs(u, { tz, now: T(2026, 12, 1, 15) });
+      return () => userBy(email);
+    };
+    // Soft star: a missed day read later.
+    const S1 = mkM('soft@example.com', 'America/Toronto');
+    let now = T(2026, 12, 4, 17);
+    daily.day(S1(), 4, now); daily.lightToday(S1(), now);
+    ok(daily.readLater(S1(), 2, now) && daily.sky(S1(), now).stateOf(2) === 'soft' && daily.sky(S1(), now).stateOf(3) === 'missed', 'reading a missed day later lights its star softly');
+    ok(!daily.readLater(S1(), 4, now) && daily.sky(S1(), now).stateOf(4) === 'lit' && daily.sky(S1(), now).lit === 1, "a soft star never counts as showing up, and today's lit star stays lit");
+
+    // Morning emails. Everyone bought Tue Dec 1 at 10:00 Toronto time; send time 7:00.
+    const E1 = mkM('e1@example.com', 'America/Toronto');
+    const E2 = mkM('e2@example.com', 'America/Vancouver');
+    const E3 = mkM('e3@example.com', 'America/Toronto');
+    const E4 = mkM('e4@example.com', 'America/Toronto');
+    daily.setPrefs(E3(), { emailOn: false });
+    db.prepare('UPDATE users SET daily_until = ? WHERE id = ?').run(T(2026, 12, 2, 5), E4().id); // E4's year ended Dec 1
+    daily.saveJournal(E1(), 1, 'SECRET-JOURNAL-TEXT', T(2026, 12, 1, 16));
+    for (const u of [S1, E1, E2, E3, E4]) db.prepare('UPDATE daily_prefs SET email_on = 0 WHERE user_id = ? AND ? = 1').run(u().id, u === S1 ? 1 : 0);
+    // Other members from earlier tests stay quiet: turn their emails off.
+    db.prepare("UPDATE daily_prefs SET email_on = 0 WHERE user_id IN (SELECT id FROM users WHERE email NOT IN ('e1@example.com','e2@example.com','e4@example.com'))").run();
+    const outbox = [];
+    const send = async (m) => { outbox.push(m); return true; };
+    const run = (at) => dailyEmail.runMorningEmails({ now: at, send });
+
+    await run(T(2026, 12, 1, 16));
+    ok(outbox.length === 0, 'no morning email on the day they joined after send time');
+    await run(T(2026, 12, 3, 11, 50)); // 06:50 Toronto
+    ok(outbox.length === 0, 'nothing before the send time');
+    await run(T(2026, 12, 3, 12, 5)); // 07:05 Toronto · 04:05 Vancouver
+    ok(outbox.length === 1 && outbox[0].to === 'e1@example.com', 'sent at 7:00 in the member\'s own zone (Toronto yes, Vancouver not yet)');
+    await run(T(2026, 12, 3, 12, 15));
+    ok(outbox.length === 1, 'one email per member per local day');
+    await run(T(2026, 12, 3, 15, 5)); // 07:05 Vancouver
+    ok(outbox.length === 2 && outbox[1].to === 'e2@example.com', 'Vancouver gets theirs at 7:00 Pacific');
+    ok(!outbox.some((m) => ['e3@example.com', 'e4@example.com'].includes(m.to)), 'nothing to members with email off, or whose year has ended');
+    const m = outbox[0];
+    ok(m.subject === 'Your Thursday mission is ready' && m.text.includes(daily.THEMES.work.headline) && m.html.includes("Open today's mission"), 'subject names the weekday; body names the theme');
+    ok(!/Quote [a-z]+-\d+|Mission [a-z]+-\d+|Reflection|SECRET-JOURNAL-TEXT/.test(m.text + m.html), 'never the quote, the mission or the journal');
+    const tok = daily.getPrefs(E1().id).stop_token;
+    ok(m.headers['List-Unsubscribe'].includes(`/daily/stop?token=${tok}`) && m.headers['List-Unsubscribe-Post'] === 'List-Unsubscribe=One-Click' && m.text.includes(`/daily/stop?token=${tok}`), 'every email has a one-click stop link and List-Unsubscribe headers');
+    await run(T(2026, 12, 6, 4)); // Dec 5: 23:00 Toronto, 20:00 Vancouver: both 13+ hours after send time
+    ok(outbox.length === 2, "if the server missed the morning, it doesn't send late at night");
+    const cap = config.DAILY_EMAIL_CAP; config.DAILY_EMAIL_CAP = 1;
+    await run(T(2026, 12, 7, 12, 5)); await run(T(2026, 12, 7, 15, 5));
+    ok(outbox.length === 3 && warned.some((w) => w.includes('reached the cap')), 'the daily cap stops sending and warns (counted over 24 hours)');
+    config.DAILY_EMAIL_CAP = cap;
+
+    cookie = '';
+    r = await req(`/daily/stop?token=${tok}`); html = await r.text();
+    ok(r.status === 200 && html.includes('Morning emails stopped.') && daily.getPrefs(E1().id).email_on === 0, 'stop link works in one click, without signing in');
+    r = await req('/daily/resume', form({ token: tok })); ok(daily.getPrefs(E1().id).email_on === 1 && (await r.text()).includes('back on'), 'and can be undone');
+    r = await req(`/daily/stop?token=${tok}`, { method: 'POST' }); ok(r.status === 200 && daily.getPrefs(E1().id).email_on === 0, "mail apps' one-click unsubscribe (POST) works");
+    r = await req('/daily/stop?token=not-a-real-token-123'); ok(r.status === 404, 'unknown stop tokens do nothing');
+
+    // Renewal reminders: about 7 days before the yearly charge, once.
+    const R1 = mkM('r1@example.com', 'America/Toronto'), R2 = mkM('r2@example.com', 'America/Toronto');
+    const reminders = [];
+    const remind = (at) => dailyEmail.runRenewalReminders({ now: at, send: async (u, t) => { reminders.push({ to: u.email, ...t }); } });
+    const renewAt = T(2027, 12, 1, 15);
+    db.prepare("UPDATE users SET sub_cancel_at = ? WHERE id = ?").run(renewAt, R2().id); // R2 cancelled in the portal
+    db.prepare("UPDATE users SET daily_until = ? WHERE email NOT IN ('r1@example.com', 'r2@example.com')").run(renewAt + 60 * DAY); // keep others out of the window
+    await remind(renewAt - 10 * DAY); ok(reminders.length === 0, 'no reminder 10 days out');
+    await remind(renewAt - 7 * DAY + 36e5); ok(reminders.length === 1 && reminders[0].to === 'r1@example.com' && reminders[0].renew === '$9 CAD' && /December 1/.test(reminders[0].renewalDate), 'reminder about 7 days before, with the date and $9 CAD');
+    await remind(renewAt - 5 * DAY); ok(reminders.length === 1, 'once per renewal, and none for a member who cancelled');
+    const c8 = require('../lib/mail').templates.C8(userBy('r1@example.com'), reminders[0]);
+    ok(c8.subject.startsWith('Your Daily Mission renews on') && c8.text.includes('/account') && c8.text.includes('$9 CAD'), 'C8 says when, how much, and where to cancel');
+  }
+
+  log('Opening soon (SALES_OPEN off)');
   config.SALES_OPEN = false; cookie = '';
   r = await req('/'); const soon = await r.text();
   ok(r.status === 200 && soon.includes('Opening soon') && soon.includes('preview-lesson-2-v2.mp4'), 'sales page shows "Opening soon" and keeps the free lesson');
-  ok(!soon.includes('action="/checkout"') && !soon.includes('$9') && !soon.includes('stickybar'), 'no price, no buy buttons, no sticky bar');
-  ok(!soon.includes('full refund') && !soon.includes('One payment'), 'no refund or payment wording');
-  ok(soon.includes('mailto:') && soon.includes('Tell%20me%20when%20the%20Abundance%20Protocol%20opens'), 'offers a "tell me when it opens" email link');
+  ok(!soon.includes('action="/checkout"') && !/\$(9|19)/.test(soon) && !soon.includes('stickybar'), 'no price, no buy buttons, no sticky bar');
+  ok(!soon.includes('full refund') && !soon.includes('One payment') && !soon.includes('Daily Mission'), 'no refund, payment or new-offer wording');
+  ok(soon.includes('Tell%20me%20when%20the%20Abundance%20Protocol%20opens'), 'offers a "tell me when it opens" email link');
   r = await req('/checkout', { method: 'POST' }); ok(r.status === 303 && r.headers.get('location') === '/', 'checkout is switched off');
+  config.SALES_OPEN = true;
 
   server.close();
   db.close();
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch { /* Windows may hold the file a moment longer; it's in the temp folder */ }
-  console.log(`\n${pass} passed, ${fail} failed`);
+  log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

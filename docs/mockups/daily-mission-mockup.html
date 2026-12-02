@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abundance Daily Mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,600;1,400&family=Karla:wght@400;500;700&display=swap">
+<style>
+/* VOICE everyday, calm: a member's quiet morning page
+   IDEA a personal star chart: each morning you show up lights a star, each week becomes a constellation
+   PICTURE the night sky of constellations; on Today, this week's constellation beside the day's page
+   COLOUR the live site's night navy ground, gold for what matters, soft lavender-grey text
+   TYPE Spectral display + Karla text (matches the live course site)
+   LAYOUT laptop: day page left, sky and next-up right; phone: rhythm strip, day page, sky below */
+:root{color-scheme:dark;--night:#0b1024;--deep:#121a38;--panel:#161f42;--line:#28325e;--ink:#ece8dd;--soft:#b3bbd6;--dim:#8f98bb;--gold:#f2c46d;--goldink:#1a1405;--teal:#6fd3c8}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:120px}
+body{margin:0;background:var(--night);color:var(--ink);font:17px/1.6 "Karla",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--gold)}
+button,input,select,textarea{font:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.wrap{max-width:1160px;margin:0 auto;padding-inline:max(16px,4vw)}
+h1,h2,h3{font-family:"Spectral",Georgia,serif;font-weight:400;line-height:1.08;letter-spacing:-.01em;margin:0 0 .4em;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,50px)}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:21px}
+p{margin:0 0 .8em}
+.soft{color:var(--soft)}.dim{color:var(--dim);font-size:14px}
+.mock{background:#2a2410;color:#f6e2b0;font-size:14px}
+.mock .wrap{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-block:8px}
+.mock strong{color:var(--gold)}
+.mock input[type=range]{flex:1 1 200px;accent-color:var(--gold);height:28px}
+.mock button{background:none;border:1px solid #6b5a2a;color:#f6e2b0;border-radius:8px;padding:6px 12px;cursor:pointer;min-height:36px}
+.top{position:sticky;top:0;z-index:5;background:rgba(11,16,36,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:20px;padding-block:10px;flex-wrap:wrap}
+.brand{display:flex;flex-direction:column;line-height:1;text-decoration:none}
+.brand small{font:700 10px "Karla";letter-spacing:.45em;color:var(--gold)}
+.brand span{font:400 24px "Spectral",serif;color:var(--gold)}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
+nav a{flex:none;color:var(--soft);text-decoration:none;padding:10px 12px;border-radius:8px;white-space:nowrap;font-size:15px}
+nav a:hover{color:var(--ink);background:var(--deep)}
+nav a[aria-current=page]{color:var(--ink);background:var(--panel)}
+.who{color:var(--dim);font-size:14px;white-space:nowrap}
+section[data-view]{padding-block:28px 64px}
+section[data-view]:not(.on){display:none}
+.rhythm{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:26px}
+.rh{background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--dim);font-size:13px;line-height:1.3}
+.rh b{display:block;color:var(--soft);font-weight:500;font-size:14px}
+.rh.now{border-color:var(--gold);background:#1d2140;color:var(--ink)}
+.rh.now b{color:var(--gold)}
+.daynav{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:-4px 0 14px}
+.navbtn{background:none;border:1px solid var(--line);color:var(--soft);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:14px}
+.navbtn:hover{color:var(--ink);border-color:var(--soft)}
+.locked{color:var(--dim);font-size:14px;border:1px dashed var(--line);border-radius:8px;padding:8px 14px}
+.lookback{background:var(--deep);border-left:3px solid var(--teal);padding:10px 14px;border-radius:0 8px 8px 0;font-size:15px;margin-bottom:16px}
+.rh.soon{border-style:dashed}
+.rh.soon b::after{content:" · soon";font-weight:400;color:var(--dim)}
+.today{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,2.6vw,30px)}
+.dayhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;color:var(--soft);font-size:15px;margin-bottom:6px}
+.daynum{color:var(--gold);font-weight:700}
+blockquote{margin:18px 0 20px;font:italic 400 clamp(22px,2.6vw,28px)/1.35 "Spectral",serif;color:var(--ink)}
+blockquote cite{display:block;margin-top:10px;font:400 14px "Karla";color:var(--dim);font-style:normal}
+.action{background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:20px 0}
+.action h3{color:var(--gold);font:700 15px "Karla";margin-bottom:6px}
+.action p{margin:0;font-size:18px}
+label{display:block;font-weight:500;margin-bottom:8px}
+textarea{width:100%;min-height:110px;background:var(--night);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px 14px;resize:vertical;font-size:16px}
+textarea:focus{border-color:var(--gold);outline:none}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-top:14px}
+.btn{background:var(--gold);color:var(--goldink);border:0;border-radius:10px;padding:13px 22px;font-weight:700;cursor:pointer;min-height:48px}
+.btn:hover{background:#ffd88f}
+.btn.ghost{background:transparent;color:var(--gold);border:1px solid var(--gold)}
+.btn.done{background:transparent;color:var(--teal);border:1px solid var(--teal);cursor:default}
+.side{display:grid;gap:16px}
+.mini{height:230px;position:relative;margin:4px -6px 8px}
+.mini svg,.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.next{display:flex;gap:14px;align-items:flex-start}
+.next .glyph{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--gold);font-family:"Spectral";font-size:18px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin:18px 0 22px}
+.stat{background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.stat b{display:block;font:400 34px/1.1 "Spectral",serif;color:var(--gold)}
+.stat span{color:var(--soft);font-size:14px}
+.fig{position:relative;height:clamp(440px,52vw,560px);background:#080c1d;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;color:var(--soft);font-size:14px;margin-top:12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+.peek{margin-top:16px;min-height:90px}
+.star{cursor:pointer}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes pop{0%{transform:scale(.2);opacity:0}70%{transform:scale(1.35);opacity:1}100%{transform:scale(1)}}
+.pulse{animation:pulse 2.4s ease-in-out infinite}
+.pop{animation:pop .9s ease-out both;transform-box:fill-box;transform-origin:center}
+@media(prefers-reduced-motion:reduce){.pulse,.pop{animation:none}}
+.wk{display:grid;gap:10px;margin-top:20px}
+.wkrow{display:grid;grid-template-columns:8em minmax(0,1fr) minmax(0,1.4fr);gap:8px 20px;align-items:baseline;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+.wkrow .d{font:400 22px "Spectral",serif;color:var(--gold)}
+.wkrow .t{font-weight:700}
+.wkrow .t small{display:block;font-weight:400;color:var(--dim);font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.tools input{flex:1 1 240px;background:var(--deep);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px 14px;font-size:16px;min-height:44px}
+.chip{background:var(--deep);border:1px solid var(--line);color:var(--soft);border-radius:999px;padding:8px 14px;cursor:pointer;min-height:40px;font-size:14px}
+.chip[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.entry{border-top:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 20px}
+.entry .when{color:var(--gold);font-weight:700;font-size:15px}
+.entry .when small{display:block;color:var(--dim);font-weight:400}
+.entry .q{color:var(--dim);font-size:14px;margin-bottom:4px}
+.letter{border-left:3px solid var(--gold);border-radius:0 12px 12px 0}
+.mail{max-width:640px;margin:20px auto 0;background:#f7f5ef;color:#1d1d1f;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.mail .hd{padding:14px 20px;border-bottom:1px solid #e2ded3;font-size:14px;color:#55524b;display:grid;gap:2px}
+.mail .hd b{color:#1d1d1f}
+.mail .bd{padding:28px clamp(18px,5vw,40px)}
+.mail .bd h2{font-size:28px;color:#1d1d1f}
+.mail blockquote{color:#1d1d1f;font-size:22px;margin:14px 0 18px}
+.mail blockquote cite{color:#6b675e}
+.mail .act{background:#efe9da;border-radius:10px;padding:14px 16px;margin:16px 0 22px}
+.mail .mbtn{display:inline-block;background:#0b1024;color:#f2c46d;text-decoration:none;border-radius:8px;padding:12px 20px;font-weight:700}
+.mail .ft{padding:16px 20px;border-top:1px solid #e2ded3;font-size:13px;color:#6b675e}
+.mail .ft a{color:#3d3a8f}
+.lessons{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px;margin-top:18px}
+.lesson{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.lesson .n{color:var(--dim);font-size:14px}
+.lesson .n.ok{color:var(--teal)}
+.lesson b{display:block;font:400 21px "Spectral",serif;margin:2px 0}
+.prefs{display:grid;gap:16px;max-width:720px;margin-top:18px}
+.pref{display:flex;flex-wrap:wrap;gap:12px 20px;justify-content:space-between;align-items:center}
+select{background:var(--night);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px}
+.switch{position:relative;width:56px;height:32px;flex:none}
+.switch input{opacity:0;position:absolute;inset:0;cursor:pointer;margin:0}
+.switch span{position:absolute;inset:0;background:var(--line);border-radius:99px;transition:.2s;pointer-events:none}
+.switch span::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:var(--ink);transition:.2s}
+.switch input:checked+span{background:var(--gold)}
+.switch input:checked+span::after{transform:translateX(24px);background:var(--goldink)}
+.note{color:var(--dim);font-size:14px;margin-top:28px}
+footer{border-top:1px solid var(--line);padding-block:22px;color:var(--dim);font-size:14px}
+@media(max-width:900px){.today{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:repeat(auto-fit,minmax(16em,1fr))}}
+@media(max-width:600px){.rhythm{grid-template-columns:repeat(7,minmax(4.2em,1fr));overflow-x:auto;padding-bottom:4px}.rh{font-size:12px}.who{display:none}nav{flex-basis:100%;order:3;margin-inline:-8px}.fig{height:760px}.wkrow{grid-template-columns:minmax(0,1fr)}.entry{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="mock"><div class="wrap">
+  <strong>Mockup controls</strong>
+  <label for="dayslider" style="margin:0;font-weight:400">Simulate a member on day <b id="daylbl">12</b></label>
+  <input type="range" id="dayslider" min="1" max="365" step="1" value="12">
+  <button type="button" id="reset">Reset</button>
+</div></div>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="#today"><small>MISSION</small><span>Abundance</span></a>
+  <nav aria-label="Member">
+    <a href="#today">Today</a><a href="#sky">My sky</a><a href="#rhythm">The week</a><a href="#journal">Journal</a><a href="#course">Course</a><a href="#reminders">Reminders</a><a href="#email">Email preview</a>
+  </nav>
+  <span class="who">Signed in as Jordan</span>
+</div></header>
+
+<main class="wrap">
+<section data-view="today">
+  <div class="rhythm" id="rhythmstrip"></div>
+  <div class="today">
+    <article class="card">
+      <div class="daynav" id="daynav"></div>
+      <p class="lookback" id="lookback" hidden></p>
+      <div class="dayhead"><span><span class="daynum" id="tdnum"></span> of your practice</span><span id="tddate"></span></div>
+      <h1 id="tdtheme"></h1>
+      <blockquote id="tdquote"></blockquote>
+      <p class="soft" id="tdreflect"></p>
+      <div class="action"><h3>Today's mission</h3><p id="tdaction"></p></div>
+      <label for="jtext" id="tdprompt"></label>
+      <textarea id="jtext" placeholder="A few words is plenty. Only you can see this."></textarea>
+      <div class="row">
+        <span class="dim" id="savednote">Private journal. Saved to your account.</span>
+        <button type="button" class="btn" id="lightbtn">Light today's star</button>
+      </div>
+    </article>
+    <aside class="side">
+      <div class="card">
+        <h3>This week's constellation</h3>
+        <div class="mini" id="minisky"></div>
+        <p class="soft" id="minicount" style="margin:0"></p>
+        <p class="dim" style="margin:6px 0 0">No streaks to protect. Missed a morning? Begin again.</p>
+      </div>
+      <div class="card">
+        <div class="next"><span class="glyph" aria-hidden="true">→</span><div>
+          <h3 style="margin-bottom:4px">Tomorrow</h3>
+          <p class="soft" id="tomorrow" style="margin:0"></p>
+          <p class="dim" style="margin:6px 0 0">Arrives at 7:00 am. You'll see it then.</p>
+        </div></div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section data-view="sky">
+  <h1>Your night sky</h1>
+  <p class="soft">Every morning you show up lights a star. Each week of your practice becomes its own constellation, for as long as you keep coming back.</p>
+  <p class="dim" id="skyrange"></p>
+  <div class="stats" id="skystats"></div>
+  <div class="fig" id="bigsky"></div>
+  <div class="legend"><span><i style="background:var(--gold)"></i>Showed up</span><span><i style="border:1.5px dashed var(--gold)"></i>Today, waiting</span><span><i style="border:1px solid #5b6490"></i>Missed, no harm done</span><span><i style="background:#3a4270"></i>Still ahead</span></div>
+  <div class="card peek" id="peek"><p class="soft" style="margin:0">Tap any star. Past mornings open to read, including the ones you missed. Mornings still ahead stay closed until they arrive.</p></div>
+</section>
+
+<section data-view="rhythm">
+  <h1>The week has a rhythm</h1>
+  <p class="soft" style="max-width:62ch">Every weekday has its own feel, drawn from a step of the Protocol. You always know what kind of morning is coming. What's inside stays a surprise until it opens with that morning's email. You can look back any time, never ahead.</p>
+  <div class="wk" id="wklist"></div>
+</section>
+
+<section data-view="journal">
+  <h1>Your journal</h1>
+  <p class="soft">Everything you've written, newest first. Only you can see it.</p>
+  <div class="card letter" id="letter"></div>
+  <div class="tools"><input id="jsearch" type="search" placeholder="Search your entries" aria-label="Search your entries"><span id="chips" style="display:flex;flex-wrap:wrap;gap:8px"></span></div>
+  <div id="entries"></div>
+</section>
+
+<section data-view="course">
+  <h1>The Protocol</h1>
+  <p class="soft">Go at your own pace. Watch one a week or all eight tonight. They stay here for good, and your daily mission keeps arriving either way.</p>
+  <div class="lessons" id="lessons"></div>
+</section>
+
+<section data-view="reminders">
+  <h1>Morning reminders</h1>
+  <p class="soft">One calm email each morning letting you know today's mission is ready. Change it any time.</p>
+  <div class="card prefs">
+    <div class="pref"><div><b>Send my morning email</b><p class="dim" style="margin:0">Every email also has a one-click way to stop them.</p></div><label class="switch" aria-label="Send my morning email"><input type="checkbox" id="mailon" checked><span></span></label></div>
+    <div class="pref"><label for="mailtime" style="margin:0">Arrives at</label><select id="mailtime"><option>6:00 am</option><option>6:30 am</option><option selected>7:00 am</option><option>7:30 am</option><option>8:00 am</option><option>9:00 am</option></select></div>
+    <div class="pref"><label for="tz" style="margin:0">My time zone</label><select id="tz"><option selected>Toronto (Eastern)</option><option>Winnipeg (Central)</option><option>Edmonton (Mountain)</option><option>Vancouver (Pacific)</option><option>Halifax (Atlantic)</option><option>London</option></select></div>
+  </div>
+  <div class="card prefs" style="margin-top:16px">
+    <div class="pref"><div><b>Begin again</b><p class="dim" style="margin:0">Start back at Day 1 with a fresh sky. Your journal stays.</p></div><button type="button" class="btn ghost" id="beginbtn">Begin again</button></div>
+    <p id="beginmsg" class="soft" hidden style="margin:0">In the real portal this would ask once to confirm. Here, it resets the preview to Day 1.</p>
+  </div>
+</section>
+
+<section data-view="email">
+  <h1>The morning email</h1>
+  <p class="soft">An invitation, not the content. It names the day's theme and opens the door; the mission itself waits inside.</p>
+  <div class="mail" id="mail"></div>
+</section>
+<p class="note">Mockup with sample content. Quotes are from Wallace D. Wattles, <em>The Science of Getting Rich</em> (1910, public domain). Reflections, actions, prompts and journal entries are draft copy. The real daily mission is fresh every day, with no end date; this preview reuses one sample week.</p>
+</main>
+<footer><div class="wrap">Mission Abundance member area · mockup, not connected to the live site</div></footer>
+
+<script>
+{
+const SRC='Wallace D. Wattles, The Science of Getting Rich (1910)';
+const WEEK=[
+ {day:'Monday',theme:'Vision',step:'Step 3 · The Clear Vision',asks:'Make one thing you want clear enough to picture.',
+  quote:'You must form a clear and definite mental picture of what you want.',
+  reflect:'A wish is vague. A picture is specific. Today, choose one thing you want and make it clear enough that you could describe it to a friend: where you are, what you see, how it feels.',
+  action:'Write one sentence about a single thing you want, in the present tense, as if it is already here. Read it once at lunch.',
+  prompt:'What did you picture, and what surprised you about it?'},
+ {day:'Tuesday',theme:'Gratitude',step:'Step 2 · Choosing Abundance',asks:'Notice what you already have, before anything else.',
+  quote:'The grateful mind continually expects good things, and expectation becomes faith.',
+  reflect:"Gratitude doesn't wait for more to arrive. It changes what you notice, and what you notice shapes what you do next.",
+  action:'Before you open your phone, name three things you already have. Later, thank one person for something specific.',
+  prompt:'Who did you thank, and what happened?'},
+ {day:'Wednesday',theme:'Release the contest',step:'Steps 1 and 4 · The Foundation, Release the Contest',asks:'Catch comparison and let it go.',
+  quote:'You are to become a creator, not a competitor.',
+  reflect:"Most of us learned to compete for a share of a fixed pie. Today, notice the moments you slip into that race, and step out of it.",
+  action:'The next time you compare yourself to someone: notice it, name it ("comparing"), and silently wish them well.',
+  prompt:'Who came up for you today, and how did it feel to bless them?'},
+ {day:'Thursday',theme:'The daily work',step:'Step 5 · The Daily Work',asks:'Do today fully, one task at a time.',
+  quote:'Do, every day, ALL that can be done that day.',
+  reflect:"Not everything. All that can be done today. The future is built from finished days, not from worrying about next month.",
+  action:'Pick the three tasks that matter most today. Do them one at a time, fully, before anything else.',
+  prompt:'Which of the three did you do best, and why?'},
+ {day:'Friday',theme:'Give first',step:'Step 6 · Give First',asks:'Give something that costs nothing.',
+  quote:'Give every man more in use value than you take from him in cash value.',
+  reflect:"Giving first isn't about money. It's about leaving every exchange a little better than you found it.",
+  action:'Give one thing today that costs nothing: your full attention, a useful introduction, an honest compliment, an hour of help.',
+  prompt:'What did you give, and what did you notice afterwards?'},
+ {day:'Saturday',theme:'Unhurried',step:'Step 7 · Unhurried',asks:'Do one ordinary thing slowly.',
+  quote:'Go as fast as you can, but never hurry.',
+  reflect:"Speed and hurry are different things. Hurry is fear in a rush. Today, when you feel it rising, call a halt and take one breath.",
+  action:'Do one ordinary thing at half speed: a walk, a meal, a conversation. When you feel the rush, pause.',
+  prompt:'What did you notice that you usually rush past?'},
+ {day:'Sunday',theme:'Look back',step:'Step 8 · The Morning Practice',asks:'Read your week and choose what to carry forward.',
+  quote:'The grateful mind is constantly fixed upon the best; therefore it tends to become the best.',
+  reflect:"A week is long enough to see a pattern. Look at your stars and read what you wrote, without judging the gaps.",
+  action:"Open your sky. Read this week's entries. Choose one thing to carry into Monday.",
+  prompt:'What will you carry into next week?'}
+];
+const TEASE=['A new picture to hold.','A gratitude practice is waiting for you.','A way to step out of the race.','A day of quiet, finished work.','Something to give away.','An invitation to slow down.',"Your week's stars are waiting to be read."];
+const MAILH=['Today is a vision day.','Today is a gratitude day.','Today, step out of the race.','Today is for quiet, finished work.','Today is a giving day.','Today, slow down.','Today, look back on your week.'];
+const LESSONS=['The Foundation','Choosing Abundance','The Clear Vision','Release the Contest','The Daily Work','Give First','Unhurried','The Morning Practice'];
+const START=new Date(2026,10,19);
+const MISSED=new Set([6,9,23,31,44]);
+const SAMPLE={1:'Picked three things: the invoice, calling Mom back, clearing the desk. Did all three before lunch. The desk felt like the biggest relief, oddly.',
+ 2:'Introduced Sam to the printer I use. Took two minutes. He texted a thank-you that made my afternoon.',
+ 4:"Four stars. Small, but they're mine. Carrying 'one thing at a time' into Monday.",
+ 5:"Pictured a quiet studio with morning light and a long table. Wrote it down. Felt silly, then didn't.",
+ 7:'Caught myself comparing at the gym. Noticed it, named it, wished him well. It faded faster than I expected.',
+ 10:'Walked to the store at half speed. Noticed the bakery smell I always rush past.',
+ 11:"Two missed mornings this week, and that's fine. Carrying the gratitude list into Monday."};
+const st={v:12,n:12,lit:new Set(),journal:{...SAMPLE},filter:'All'};
+const $=(id)=>document.getElementById(id);
+const esc=(s)=>String(s).replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dateOf=(d)=>{const x=new Date(START);x.setDate(x.getDate()+d-1);return x};
+const wdOf=(d)=>(dateOf(d).getDay()+6)%7;
+const content=(d)=>WEEK[wdOf(d)];
+const fmtDate=(d)=>dateOf(d).toLocaleDateString('en-CA',{weekday:'long',month:'long',day:'numeric'});
+const shortDate=(d)=>dateOf(d).toLocaleDateString('en-CA',{month:'short',day:'numeric'});
+const isMissed=(d)=>MISSED.has(d)||(d>44&&(d*7)%13===0);
+const stateOf=(d)=>d<st.n?(isMissed(d)?'missed':'lit'):d===st.n?(st.lit.has(d)?'lit':'today'):'ahead';
+const litCount=()=>{let c=0;for(let d=1;d<=st.n;d++)if(stateOf(d)==='lit')c++;return c};
+const SHAPES=[[[.12,.62],[.28,.38],[.44,.5],[.58,.26],[.72,.42],[.84,.22],[.9,.6]],[[.1,.3],[.24,.55],[.4,.42],[.5,.7],[.66,.5],[.78,.28],[.9,.48]],[[.12,.5],[.26,.24],[.42,.34],[.5,.62],[.64,.72],[.78,.46],[.9,.3]],[[.1,.66],[.22,.44],[.36,.28],[.52,.4],[.62,.64],[.78,.56],[.9,.3]]];
+const starPath=(x,y,r)=>{const k=r/11,p=(a,b)=>`${(x+a*k).toFixed(1)} ${(y+b*k).toFixed(1)}`;return `M${p(0,-11)}Q${p(1,-1)} ${p(11,0)}Q${p(1,1)} ${p(0,11)}Q${p(-1,1)} ${p(-11,0)}Q${p(-1,-1)} ${p(0,-11)}Z`};
+function cluster(w,x0,y0,cw,ch,r,label){
+  const pts=SHAPES[w%4].map(([a,b],i)=>({d:w*7+i+1,x:x0+a*cw,y:y0+ch*(.1+(b-.2)/.55*.62)}));
+  let out='';
+  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];if(stateOf(a.d)==='lit'&&stateOf(b.d)==='lit')out+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#f2c46d" stroke-opacity=".45" stroke-width="1.2"/>`}
+  for(const p of pts){const s=stateOf(p.d);
+    if(s==='lit')out+=`<g class="star${p.d===st.n?' pop':''}" data-d="${p.d}" tabindex="0" role="button" aria-label="Day ${p.d}, lit"><circle cx="${p.x}" cy="${p.y}" r="${r*2.6}" fill="url(#glow)"/><path d="${starPath(p.x,p.y,r)}" fill="#f2c46d"/></g>`;
+    else if(s==='today')out+=`<g class="star" data-d="${p.d}" tabindex="0" role="button" aria-label="Day ${p.d}, today"><circle class="pulse" cx="${p.x}" cy="${p.y}" r="${r*.9}" fill="none" stroke="#f2c46d" stroke-width="1.5" stroke-dasharray="3 3"/></g>`;
+    else if(s==='missed')out+=`<g class="star" data-d="${p.d}" tabindex="0" role="button" aria-label="Day ${p.d}, missed"><circle cx="${p.x}" cy="${p.y}" r="${r*1.4}" fill="transparent"/><circle cx="${p.x}" cy="${p.y}" r="${r*.35}" fill="none" stroke="#5b6490" stroke-width="1"/></g>`;
+    else out+=`<g class="star" data-d="${p.d}" tabindex="0" role="button" aria-label="Day ${p.d}, not yet open"><circle cx="${p.x}" cy="${p.y}" r="${r*1.4}" fill="transparent"/><circle cx="${p.x}" cy="${p.y}" r="${Math.max(1.6,r*.2)}" fill="#3a4270"/></g>`;}
+  if(label)out+=`<text x="${x0+cw/2}" y="${y0+ch-10}" text-anchor="middle" fill="${w===Math.floor((st.n-1)/7)?'#f2c46d':'#8f98bb'}" font-family="Karla" font-size="13">Week ${w+1}</text>`;
+  return out;
+}
+const GLOW='<defs><radialGradient id="glow"><stop offset="0" stop-color="#f2c46d" stop-opacity=".35"/><stop offset="1" stop-color="#f2c46d" stop-opacity="0"/></radialGradient></defs>';
+function dust(W,H,n){let s=7,o='';const rnd=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<n;i++)o+=`<circle cx="${(rnd()*W).toFixed(1)}" cy="${(rnd()*H).toFixed(1)}" r="${(rnd()*.9+.2).toFixed(2)}" fill="#c9d0ee" fill-opacity="${(rnd()*.35+.08).toFixed(2)}"/>`;return o}
+const mini=$('minisky'),big=$('bigsky');
+function drawMini(){const W=mini.clientWidth,H=mini.clientHeight;if(!W)return;const w=Math.floor((st.n-1)/7);mini.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-label="This week's stars">${GLOW}${dust(W,H,40)}${cluster(w,8,10,W-16,H-10,9,false)}</svg>`}
+function drawBig(){const W=big.clientWidth,H=big.clientHeight;if(!W)return;const cols=W<520?2:4,rows=8/cols,cw=W/cols,ch=H/rows;let o=dust(W,H,Math.round(W*H/2600));const cur=Math.floor((st.n-1)/7),first=Math.max(0,cur-7);$('skyrange').textContent=first?`Showing weeks ${first+1} to ${first+8}. Earlier weeks are kept in your sky.`:'Your first eight weeks.';for(let k=0;k<8;k++){const w=first+k;o+=cluster(w,(k%cols)*cw+cw*.04,Math.floor(k/cols)*ch,cw*.92,ch,W<520?7:9,true)}big.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Your most recent eight weeks of stars">${GLOW}${o}</svg>`}
+const roM=new ResizeObserver(drawMini);roM.observe(mini);
+const roB=new ResizeObserver(drawBig);roB.observe(big);
+function peek(d){const c=content(d),j=st.journal[d],s=stateOf(d);
+  if(s==='ahead'){$('peek').innerHTML=`<h3 style="margin-bottom:4px">Day ${d} · ${esc(c.day)}</h3><p class="dim">${esc(fmtDate(d))}</p><p class="soft" style="margin:0">This morning hasn't arrived yet. It will be a ${esc(c.theme.toLowerCase())} day, and it opens with your 7:00 am email.</p>`;return}
+  const note=s==='missed'?"You missed this morning, and that's fine. It's here whenever you want it.":s==='today'?"Today's page is open and waiting for you.":(j?'':'You showed up and did the action. No journal entry that morning.');
+  $('peek').innerHTML=`<h3 style="margin-bottom:4px">Day ${d} · ${esc(c.theme)}</h3><p class="dim">${esc(fmtDate(d))}</p><p style="font-family:Spectral,serif;font-style:italic;font-size:19px">“${esc(c.quote)}”</p>${j?`<p class="soft">${esc(j)}</p>`:''}${note?`<p class="soft">${note}</p>`:''}<button type="button" class="btn ghost" data-go="${d}">Open Day ${d}</button>`}
+big.addEventListener('click',(e)=>{const g=e.target.closest('.star');if(g)peek(+g.dataset.d)});
+big.addEventListener('keydown',(e)=>{const g=e.target.closest('.star');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();peek(+g.dataset.d)}});
+
+function renderToday(){
+  const d=st.v,c=content(d),past=d<st.n,s=stateOf(d),twd=wdOf(st.n);
+  $('rhythmstrip').innerHTML=WEEK.map((x,i)=>`<div class="rh${i===twd?' now':''}${i>twd?' soon':''}"><b>${x.day.slice(0,3)}</b>${esc(x.theme)}</div>`).join('');
+  $('daynav').innerHTML=(d>1?`<button type="button" class="navbtn" data-go="${d-1}">← Day ${d-1}</button>`:'<span></span>')+(past?`<button type="button" class="navbtn" data-go="${d+1}">${d+1===st.n?'Back to today →':`Day ${d+1} →`}</button>`:`<span class="locked">Day ${d+1} opens tomorrow at 7:00 am</span>`);
+  const lb=$('lookback');lb.hidden=!past;
+  if(past)lb.textContent=`You're looking back at Day ${d}. `+(s==='missed'?"You missed this morning, and that's fine. Read it now, and write if you like.":'You lit this star that morning.');
+  $('tdnum').textContent=`Day ${d}`;$('tddate').textContent=fmtDate(d);
+  $('tdtheme').textContent=`${c.day}: ${c.theme}`;
+  $('tdquote').innerHTML=`“${esc(c.quote)}”<cite>${SRC}</cite>`;
+  $('tdreflect').textContent=c.reflect;$('tdaction').textContent=c.action;$('tdprompt').textContent=c.prompt;
+  $('jtext').value=(past||st.lit.has(d))&&st.journal[d]?st.journal[d]:'';
+  $('savednote').textContent='Private journal. Saved to your account.';
+  const b=$('lightbtn');
+  if(past){b.textContent='Save note';b.className='btn ghost'}
+  else{const on=st.lit.has(d);b.textContent=on?"Today's star is lit":"Light today's star";b.className=on?'btn done':'btn'}
+  const wk=Math.floor((st.n-1)/7),inWeek=[...Array(7)].map((_,i)=>wk*7+i+1).filter((x)=>stateOf(x)==='lit').length;
+  $('minicount').textContent=`Week ${wk+1} of your practice · ${inWeek} of ${Math.min(7,st.n-wk*7)} mornings lit`;
+  const tw=wdOf(st.n+1);$('tomorrow').textContent=`${WEEK[tw].day}: ${WEEK[tw].theme}. ${TEASE[tw]} It opens with your morning email.`;
+  drawMini();
+}
+function renderSky(){
+  const lit=litCount(),wk=Math.floor((st.n-1)/7)+1;let missed=0;for(let x=1;x<st.n;x++)if(isMissed(x))missed++;
+  $('skystats').innerHTML=`<div class="stat"><b>${lit}</b><span>mornings you showed up</span></div><div class="stat"><b>${wk}</b><span>constellations begun</span></div><div class="stat"><b>${missed}</b><span>quiet mornings, no harm done</span></div><div class="stat"><b>${st.n}</b><span>days since you began</span></div>`;
+  drawBig();
+}
+function renderRhythm(){$('wklist').innerHTML=WEEK.map((x)=>`<div class="wkrow"><span class="d">${x.day}</span><span class="t">${esc(x.theme)}<small>${esc(x.step)}</small></span><span class="soft">${esc(TEASE[WEEK.indexOf(x)])}</span></div>`).join('')}
+function renderJournal(){
+  const first=st.journal[1];
+  $('letter').innerHTML=`<h3>A note from your first morning</h3><p class="dim">Day 1 · ${esc(fmtDate(1))}</p><p style="margin:0;font-family:Spectral,serif;font-size:20px;font-style:italic">${first?esc(first):'You began without writing anything. That counts too.'}</p>`;
+  const themes=['All',...WEEK.map((x)=>x.theme)];
+  $('chips').innerHTML=themes.map((t)=>`<button type="button" class="chip" aria-pressed="${t===st.filter}" data-t="${esc(t)}">${esc(t)}</button>`).join('');
+  const q=$('jsearch').value.trim().toLowerCase();
+  const rows=Object.keys(st.journal).map(Number).filter((d)=>d<=st.n&&(d<st.n||st.lit.has(d))).sort((a,b)=>b-a)
+    .filter((d)=>(st.filter==='All'||content(d).theme===st.filter)&&(!q||st.journal[d].toLowerCase().includes(q)));
+  $('entries').innerHTML=rows.length?rows.map((d)=>{const c=content(d);return `<div class="entry"><div class="when">Day ${d}<small>${esc(shortDate(d))} · ${esc(c.theme)}</small></div><div><p class="q">${esc(c.prompt)}</p><p style="margin:0">${esc(st.journal[d])}</p></div></div>`}).join(''):`<p class="soft">No entries match. Try another word or theme.</p>`;
+}
+function renderCourse(){$('lessons').innerHTML=LESSONS.map((t,i)=>{const ok=i<5;return `<div class="lesson"><span class="n${ok?' ok':''}">Lesson ${i+1}${ok?' · Completed':''}</span><b>${t}</b><span class="dim">${i===0?'about 8 min':'about 5 min'} · worksheet</span></div>`}).join('')}
+function renderMail(){
+  const d=st.n,c=content(d),wd=wdOf(d),lit=litCount();
+  $('mail').innerHTML=`<div class="hd"><span><b>Mission Abundance</b> &lt;info@missionabundance.ca&gt;</span><span>Subject: <b>Your ${esc(c.day)} mission is ready</b></span><span>${esc(fmtDate(d))}, 7:00 am</span></div>
+  <div class="bd"><p style="color:#6b675e;margin:0 0 6px">Good morning, Jordan.</p><h2>${esc(MAILH[wd])}</h2><p style="font-size:18px">${esc(TEASE[wd])} It takes about five minutes.</p>
+  <a class="mbtn" href="#today">Open today's mission</a><p style="color:#6b675e;margin:18px 0 0;font-size:15px">Your sky has ${lit} ${lit===1?'star':'stars'}. Today's is waiting to be lit.</p></div>
+  <div class="ft">You're getting this because you joined the Abundance Protocol. <a href="#reminders">Change the time</a> · <a href="#reminders">Stop morning emails</a></div>`;
+}
+function renderAll(){$('daylbl').textContent=st.n;$('dayslider').value=st.n;renderToday();renderSky();renderRhythm();renderJournal();renderCourse();renderMail()}
+
+$('lightbtn').addEventListener('click',()=>{const d=st.v,v=$('jtext').value.trim();
+  if(d<st.n){if(v)st.journal[d]=v;else delete st.journal[d];renderJournal();$('savednote').textContent='Note saved.';return}
+  if(st.lit.has(d))return;if(v)st.journal[d]=v;st.lit.add(d);renderAll()});
+document.addEventListener('click',(e)=>{const g=e.target.closest('[data-go]');if(!g)return;st.v=+g.dataset.go;renderToday();if(location.hash!=='#today')location.hash='#today';else window.scrollTo(0,0)});
+$('dayslider').addEventListener('input',(e)=>{st.n=st.v=+e.target.value;renderAll()});
+$('reset').addEventListener('click',()=>{st.n=st.v=12;st.lit.clear();st.journal={...SAMPLE};st.filter='All';$('jsearch').value='';renderAll()});
+$('beginbtn').addEventListener('click',()=>{$('beginmsg').hidden=false;st.n=st.v=1;st.lit.clear();renderAll()});
+$('jsearch').addEventListener('input',renderJournal);
+$('chips').addEventListener('click',(e)=>{const b=e.target.closest('.chip');if(b){st.filter=b.dataset.t;renderJournal()}});
+
+const VIEWS=['today','sky','rhythm','journal','course','reminders','email'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'today';
+  document.querySelectorAll('section[data-view]').forEach((s)=>s.classList.toggle('on',s.dataset.view===v));
+  document.querySelectorAll('nav a').forEach((a)=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  window.scrollTo(0,0);drawMini();drawBig();}
+window.addEventListener('hashchange',route);
+renderAll();route();
+}
+</script>
+</body>
+</html>

@@ -5,3 +5,4 @@ content/media-original/
 voice/
 *.tmp.mp4
 tools/.models/
+.env.live

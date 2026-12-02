@@ -10,13 +10,15 @@ const auth = require('./lib/auth');
 const mail = require('./lib/mail');
 const views = require('./lib/views');
 const { lessons, bySlug, nextLesson, allowedDownloads, allowedAudio, CONTENT_DIR } = require('./lib/content');
-const { grantFromSession, revokeByPaymentIntent, purchaseBySession, fromStripeSession } = require('./lib/fulfill');
+const { grantFromSession, purchaseBySession } = require('./lib/fulfill');
+const billing = require('./lib/billing');
+const pricing = require('./lib/pricing');
+const daily = require('./lib/daily');
+const dailyViews = require('./lib/dailyViews');
+const dailyEmail = require('./lib/dailyEmail');
 const { parseCookies, headers, sameOrigin, rateLimit } = require('./lib/security');
 
-const stripe = config.STRIPE_SECRET_KEY ? require('stripe')(config.STRIPE_SECRET_KEY) : null;
-// The Stripe account is shared with Human Planet Media (approval pages, Black Friday offer).
-// Only checkouts this site created carry our course_id; ignore everyone else's.
-const isOurCheckout = (cs) => cs?.metadata?.course_id === 'abundance-protocol';
+const stripe = require('./lib/stripe');
 const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
@@ -32,22 +34,48 @@ app.post('/stripe/webhook', express.raw({ type: 'application/json', limit: '1mb'
     console.warn('[webhook] bad signature:', err.message);
     return res.status(400).send('Bad signature');
   }
+  // The Stripe account is shared with Human Planet Media: every handler ignores what isn't ours.
   try {
-    if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
-      const cs = event.data.object;
-      if (cs.payment_status === 'paid' && isOurCheckout(cs)) {
-        const { user, created } = grantFromSession(fromStripeSession(cs));
-        if (created) await sendAccessEmail(user);
+    const obj = event.data.object;
+    switch (event.type) {
+      case 'checkout.session.completed':
+      case 'checkout.session.async_payment_succeeded': {
+        const r = await billing.applyCheckoutSession(obj);
+        if (r?.created) await sendAccessEmail(r.user, r.purchase);
+        break;
       }
-    } else if (event.type === 'charge.refunded') {
-      const ch = event.data.object;
-      if (ch.refunded && ch.payment_intent) {
-        const r = revokeByPaymentIntent(ch.payment_intent);
-        if (r && !r.user.access) {
-          auth.destroyAllSessions(r.user.id);
-          await mail.sendTemplate('C7', r.user, { amount: `${(ch.amount_refunded / 100).toFixed(2)} ${String(ch.currency).toUpperCase()}` });
+      case 'invoice.paid': {
+        // First payments and yearly renewals. Re-fetched, because the event may use an older API shape.
+        if (!config.SUBSCRIPTIONS) break;
+        const r = billing.applyPaidInvoice(await billing.loadInvoice(obj.id));
+        if (r?.created) await sendAccessEmail(r.user, r.purchase);
+        break;
+      }
+      case 'customer.subscription.updated':
+      case 'customer.subscription.deleted':
+        billing.applySubscription(obj);
+        break;
+      case 'charge.refunded': {
+        const r = await billing.applyRefund(obj);
+        if (r?.changed) {
+          if (!r.user.access) auth.destroyAllSessions(r.user.id);
+          const amount = pricing.formatAmount(obj.amount_refunded, obj.currency);
+          await mail.sendTemplate(billing.grantsProtocol(r.purchase.kind) ? 'C7' : 'C7R', r.user, { amount });
         }
+        break;
       }
+      case 'charge.dispute.created': {
+        const r = await billing.applyDispute(obj);
+        if (r?.changed && !r.user.access) auth.destroyAllSessions(r.user.id);
+        break;
+      }
+      case 'charge.dispute.closed':
+        billing.applyDisputeClosed(obj);
+        break;
+      case 'radar.early_fraud_warning.created':
+        await billing.applyEarlyFraudWarning(obj); // refunds; charge.refunded then closes access
+        break;
+      default:
     }
     res.json({ received: true });
   } catch (err) {
@@ -60,40 +88,109 @@ app.use(express.urlencoded({ extended: false, limit: '20kb' }));
 app.use(parseCookies);
 app.use(sameOrigin);
 app.use(auth.loadUser);
+// Outside production, ?cur=cad / ?cur=usd previews the other currency (remembered for checkout).
+if (!config.PROD) app.use((req, res, next) => {
+  const c = String(req.query.cur || '').toLowerCase();
+  if (pricing.CODES[c]) { res.cookie('ma_cur', c, { path: '/', sameSite: 'lax' }); req.cookies.ma_cur = c; }
+  next();
+});
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '7d', index: false }));
 
-async function sendAccessEmail(user) {
+// The access email (C1), sent once, for purchases that open the lessons.
+async function sendAccessEmail(user, purchase) {
+  if (purchase && !billing.grantsProtocol(purchase.kind)) return;
+  if (db.prepare("SELECT 1 FROM email_log WHERE user_id = ? AND email_id = 'C1'").get(user.id)) return;
+  db.prepare('INSERT OR IGNORE INTO email_log (user_id, email_id, sent_at) VALUES (?, ?, ?)').run(user.id, 'C1', Date.now());
   // If they haven't chosen a password yet, include a 7-day set-password link.
   const setPasswordUrl = user.password_hash ? null : `${config.SITE_URL}/set-password?token=${auth.issueToken(user.id, 'set', 7 * 24 * 60)}`;
-  await mail.sendTemplate('C1', user, { setPasswordUrl });
-  db.prepare('INSERT OR IGNORE INTO email_log (user_id, email_id, sent_at) VALUES (?, ?, ?)').run(user.id, 'C1', Date.now());
+  const renews = purchase?.kind === 'first' ? pricing.labels(purchase.currency || user.currency || 'usd') : null;
+  await mail.sendTemplate('C1', user, { setPasswordUrl, renews });
 }
 
-const safeNext = (n) => (typeof n === 'string' && n.startsWith('/app') && !n.startsWith('//') ? n : '/app');
+// Members land on Today (the Daily Mission) after signing in.
+const safeNext = (n) => (typeof n === 'string' && n.startsWith('/app') && !n.startsWith('//') ? n : '/app/today');
 const loginLimit = rateLimit({ windowMs: 15 * 60e3, max: 10 });
 
 // ---------- Public ----------
-app.get('/', (req, res) => res.send(views.sales({ user: req.user, canceled: req.query.canceled === '1' })));
+app.get('/', (req, res) => res.send(views.sales({ user: req.user, canceled: req.query.canceled === '1', price: pricing.labels(pricing.currencyFor(req)) })));
 for (const key of ['terms', 'refund', 'disclaimer']) app.get(`/${key}`, (req, res) => res.send(views.legalPage(key, req.user)));
 app.get('/healthz', (_req, res) => res.json({ ok: true }));
+
+// ---------- Morning email: one-click stop (no sign-in) ----------
+// GET from the link in the email; POST from mail apps' own unsubscribe button (RFC 8058).
+const prefsByToken = (t) => (typeof t === 'string' && t.length >= 16 ? db.prepare('SELECT * FROM daily_prefs WHERE stop_token = ?').get(t) : null);
+const stopPage = (token, stopped) => views.message({ title: 'Morning emails', heading: stopped ? 'Morning emails stopped.' : 'Morning emails are back on.',
+  body: stopped
+    ? `<p>You won't get the morning email any more. Your daily page still opens each morning when you sign in.</p>
+       <form method="post" action="/daily/resume"><input type="hidden" name="token" value="${views.esc(token)}"><button class="btn ghost" type="submit">Turn them back on</button></form>
+       <p class="alt"><a href="/app/reminders">Change the time instead</a></p>`
+    : `<p>Your morning email will arrive again from tomorrow.</p><p class="alt"><a href="/app/today">Open today's mission</a></p>` });
+app.get('/daily/stop', (req, res) => {
+  const p = prefsByToken(req.query.token);
+  if (!p) return res.status(404).send(views.message({ title: 'Link not recognised', heading: "That link didn't work.", body: '<p>Sign in and turn morning emails off on the Reminders page.</p><a class="btn" href="/app/reminders">Reminders</a>' }));
+  db.prepare('UPDATE daily_prefs SET email_on = 0 WHERE user_id = ?').run(p.user_id);
+  res.send(stopPage(req.query.token, true));
+});
+app.post('/daily/stop', (req, res) => {
+  const p = prefsByToken(req.query.token || req.body.token);
+  if (p) db.prepare('UPDATE daily_prefs SET email_on = 0 WHERE user_id = ?').run(p.user_id);
+  res.status(p ? 200 : 404).send(p ? 'Unsubscribed' : 'Not found');
+});
+app.post('/daily/resume', (req, res) => {
+  const p = prefsByToken(req.body.token);
+  if (!p) return res.redirect(303, '/app/reminders');
+  db.prepare('UPDATE daily_prefs SET email_on = 1 WHERE user_id = ?').run(p.user_id);
+  res.send(stopPage(req.body.token, false));
+});
 
 // ---------- Checkout ----------
 app.post('/checkout', async (req, res, next) => {
   try {
     if (!config.SALES_OPEN) return res.redirect(303, '/'); // not selling yet: no checkout at all
     if (config.DEV_FAKE_CHECKOUT) return res.redirect(303, '/dev/checkout');
-    if (!stripe || !config.STRIPE_PRICE_ID) return res.status(503).send(views.errorPage(req.user));
-    const params = {
-      mode: 'payment',
-      line_items: [{ price: config.STRIPE_PRICE_ID, quantity: 1 }],
+    if (!stripe || !(config.SUBSCRIPTIONS || config.STRIPE_PRICE_ID)) return res.status(503).send(views.errorPage(req.user));
+    const common = {
       success_url: `${config.SITE_URL}/welcome?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${config.SITE_URL}/?canceled=1`,
       allow_promotion_codes: true,
-      customer_creation: 'always',
-      metadata: { course_id: 'abundance-protocol' },
-      custom_text: { submit: { message: "Lifetime access. You'll set your password right after paying. 7-day refund, no questions asked." } },
+      metadata: { course_id: billing.COURSE_ID },
+      integration_identifier: 'mission-abundance-checkout-qmvtxkra', // groups these checkouts in Stripe's Dashboard
     };
-    if (req.user) params.customer_email = req.user.email;
+    let params;
+    if (config.SUBSCRIPTIONS) {
+      // One charge of $19 shown as two lines: the Protocol ($10, once) + the Daily Mission ($9/year).
+      // Stripe bills the one-time line on the first invoice only, so each renewal is $9.
+      const cur = pricing.currencyFor(req);
+      const p = pricing.labels(cur);
+      // A member who already owns the lessons can restart just the Daily Mission.
+      const dailyOnly = Boolean(req.user?.access) && req.body.plan === 'daily';
+      params = {
+        ...common,
+        mode: 'subscription',
+        currency: cur,
+        line_items: [
+          ...(dailyOnly ? [] : [{ price: config.STRIPE_PRICE_PROTOCOL_ONCE, quantity: 1 }]),
+          { price: config.STRIPE_PRICE_DAILY_YEARLY, quantity: 1 },
+        ],
+        ...(dailyOnly ? { cancel_url: `${config.SITE_URL}/account` } : {}),
+        subscription_data: { metadata: { course_id: billing.COURSE_ID } },
+        branding_settings: { display_name: 'Mission Abundance' },
+        custom_text: { submit: { message: dailyOnly
+          ? `The Daily Mission renews at ${p.renew} ${p.code} a year; cancel anytime from your account.`
+          : `The lessons are yours for life. The Daily Mission renews at ${p.renew} ${p.code} a year; cancel anytime from your account. You'll set your password right after paying. 7-day refund, no questions asked.` } },
+      };
+      if (req.user?.stripe_customer_id) params.customer = req.user.stripe_customer_id;
+      else if (req.user) params.customer_email = req.user.email;
+    } else {
+      params = {
+        ...common,
+        mode: 'payment',
+        line_items: [{ price: config.STRIPE_PRICE_ID, quantity: 1 }],
+        customer_creation: 'always',
+        custom_text: { submit: { message: "Lifetime access. You'll set your password right after paying. 7-day refund, no questions asked." } },
+      };
+      if (req.user) params.customer_email = req.user.email;
+    }
     if (config.STRIPE_REQUIRE_TOS) params.consent_collection = { terms_of_service: 'required' };
     const cs = await stripe.checkout.sessions.create(params);
     res.redirect(303, cs.url);
@@ -103,18 +200,38 @@ app.post('/checkout', async (req, res, next) => {
 // Development-only stand-in for Stripe Checkout (never available in production).
 if (config.DEV_FAKE_CHECKOUT) {
   console.log('DEV_FAKE_CHECKOUT is on: purchases are simulated. Never enable this in production.');
-  app.get('/dev/checkout', (req, res) => res.send(views.message({ title: 'Test checkout', heading: 'Test checkout', user: req.user,
-    body: `<p class="note">Development mode. No card is charged.</p><form method="post" action="/dev/checkout" class="stack">
+  app.get('/dev/checkout', (req, res) => {
+    const p = pricing.labels(pricing.currencyFor(req));
+    res.send(views.message({ title: 'Test checkout', heading: 'Test checkout', user: req.user,
+      body: `<p class="note">Development mode. No card is charged.</p><form method="post" action="/dev/checkout" class="stack">
       <label for="name">Name</label><input id="name" name="name" required value="Test Buyer">
       <label for="email">Email</label><input id="email" name="email" type="email" required value="buyer@example.com">
-      <button class="btn" type="submit">Complete test purchase · $9</button></form>` })));
+      <button class="btn" type="submit">Complete test purchase · ${views.esc(`${p.first} ${p.code}`.trim())}</button></form>` }));
+  });
   app.post('/dev/checkout', async (req, res) => {
-    const id = `cs_dev_${crypto.randomBytes(12).toString('hex')}`;
-    const { user, created } = grantFromSession({ id, email: req.body.email, name: req.body.name, payment_intent: `pi_dev_${crypto.randomBytes(8).toString('hex')}`, amount_total: 900, currency: 'usd' });
-    if (created) await sendAccessEmail(user);
+    let id, user, created, purchase;
+    if (config.SUBSCRIPTIONS) {
+      ({ user, created, purchase } = billing.grantDev({ email: req.body.email, name: req.body.name, currency: pricing.currencyFor(req) }));
+      id = purchase.stripe_session_id;
+    } else {
+      id = `cs_dev_${crypto.randomBytes(12).toString('hex')}`;
+      ({ user, created } = grantFromSession({ id, email: req.body.email, name: req.body.name, payment_intent: `pi_dev_${crypto.randomBytes(8).toString('hex')}`, amount_total: 900, currency: 'usd' }));
+      purchase = purchaseBySession(id);
+    }
+    if (created) await sendAccessEmail(user, purchase);
     res.redirect(303, `/welcome?session_id=${id}`);
   });
 }
+
+// Outside production: preview the Daily Mission morning email for the signed-in member (Checkpoint 2).
+if (!config.PROD) app.get('/dev/email/daily', auth.requireAccess, (req, res) => {
+  res.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'"); // emails need inline styles; dev preview only
+  const t = daily.tomorrow(req.user), s = daily.sky(req.user), p = s.prefs;
+  const info = daily.THEMES[s.theme];
+  const m = mail.dailyMorning(req.user, { info, stars: s.lit, todayUrl: `${config.SITE_URL}/app/today`, prefsUrl: `${config.SITE_URL}/app/reminders`,
+    stopUrl: `${config.SITE_URL}/daily/stop?token=${p.stop_token}` });
+  res.send(m.html.replace('<body style="', `<body data-subject="${views.esc(m.subject)}" style="`).replace('<div style="max-width:560px', `<p style="max-width:560px;margin:0 auto 12px;font:14px Helvetica,Arial,sans-serif;color:#55524b"><b>Subject:</b> ${views.esc(m.subject)} · arrives ${views.esc(dailyViews.sendTime(p))} (${views.esc(p.tz)}) · tomorrow: ${views.esc(t.info.day)}</p><div style="max-width:560px`));
+});
 
 // After payment: confirm the purchase and let the buyer set a password immediately.
 app.get('/welcome', async (req, res, next) => {
@@ -124,13 +241,12 @@ app.get('/welcome', async (req, res, next) => {
     let purchase = purchaseBySession(sid);
     if (!purchase && stripe && !sid.startsWith('cs_dev_')) {
       const cs = await stripe.checkout.sessions.retrieve(sid);
-      if (!isOurCheckout(cs)) return res.redirect(303, '/');
-      if (cs.payment_status !== 'paid') {
+      if (!['paid', 'no_payment_required'].includes(cs.payment_status)) {
         return res.send(views.message({ title: 'Almost there', heading: 'Almost there.', user: req.user,
           body: `<p>Your payment is still being confirmed. Refresh this page in a minute. If it doesn't update, write to <strong>${views.esc(config.SUPPORT_EMAIL)}</strong>.</p>` }));
       }
-      const { user, created } = grantFromSession(fromStripeSession(cs));
-      if (created) await sendAccessEmail(user);
+      const r = await billing.applyCheckoutSession(cs);
+      if (r?.created) await sendAccessEmail(r.user, r.purchase);
       purchase = purchaseBySession(sid);
     }
     if (!purchase) return res.redirect(303, '/');
@@ -140,7 +256,7 @@ app.get('/welcome', async (req, res, next) => {
     if (!user.password_hash && fresh) {
       const token = auth.issueToken(user.id, 'set', 60);
       return res.send(views.setPassword({ token, action: '/set-password', heading: "You're in.", email: user.email,
-        sub: 'Choose a password to finish setting up your lifetime access. You just stepped off the race.' }));
+        sub: 'Choose a password to finish setting up your account. You just stepped off the race.' }));
     }
     res.send(views.welcomeDone({ user: req.user, email: user.email }));
   } catch (err) { next(err); }
@@ -160,7 +276,7 @@ async function savePassword(req, res, kind) {
   db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(await auth.hashPassword(password), row.user_id);
   auth.destroyAllSessions(row.user_id);
   auth.createSession(res, row.user_id);
-  res.redirect(303, '/app');
+  res.redirect(303, '/app/today');
 }
 app.get('/set-password', (req, res) => {
   const token = String(req.query.token || '');
@@ -168,7 +284,7 @@ app.get('/set-password', (req, res) => {
   if (!row) return res.redirect(303, '/forgot');
   const user = auth.findUser(row.user_id);
   if (user.password_hash) return res.redirect(303, '/login');
-  res.send(views.setPassword({ token, action: '/set-password', heading: "You're in.", email: user.email, sub: 'Choose a password to finish setting up your lifetime access.' }));
+  res.send(views.setPassword({ token, action: '/set-password', heading: "You're in.", email: user.email, sub: 'Choose a password to finish setting up your account.' }));
 });
 app.post('/set-password', (req, res, next) => savePassword(req, res, 'set').catch(next));
 app.get('/reset', (req, res) => {
@@ -212,7 +328,20 @@ const progressFor = (uid) => new Set(db.prepare('SELECT lesson_id FROM progress 
 
 app.get('/account', auth.requireLogin, (req, res) => {
   const purchase = db.prepare("SELECT * FROM purchases WHERE user_id = ? AND status IN ('paid', 'gift') ORDER BY created_at LIMIT 1").get(req.user.id);
-  res.send(views.account({ user: req.user, purchase }));
+  res.send(views.account({ user: req.user, purchase, daily: billing.dailyState(req.user),
+    price: pricing.labels(req.user.currency || pricing.currencyFor(req)), canManage: Boolean(stripe && req.user.stripe_customer_id) }));
+});
+// Stripe's Customer Portal: update the card, cancel the Daily Mission, see receipts.
+app.post('/account/billing', auth.requireLogin, async (req, res, next) => {
+  try {
+    if (!stripe || !req.user.stripe_customer_id) return res.redirect(303, '/account');
+    const ps = await stripe.billingPortal.sessions.create({
+      customer: req.user.stripe_customer_id,
+      return_url: `${config.SITE_URL}/account`,
+      ...(config.STRIPE_PORTAL_CONFIG ? { configuration: config.STRIPE_PORTAL_CONFIG } : {}),
+    });
+    res.redirect(303, ps.url);
+  } catch (err) { next(err); }
 });
 app.get('/app', auth.requireAccess, (req, res) => res.send(views.dashboard({ user: req.user, done: progressFor(req.user.id) })));
 app.get('/app/lesson/:slug', auth.requireAccess, (req, res) => {
@@ -227,6 +356,58 @@ app.post('/app/lesson/:slug/complete', auth.requireAccess, (req, res) => {
   const n = nextLesson(l.slug);
   res.redirect(303, n ? `/app/lesson/${n.slug}` : '/app');
 });
+
+// ---------- The Daily Mission (build brief §3.4) ----------
+// The server enforces "look back, never ahead": a day after today never returns its content.
+const nextLessonFor = (uid) => { const done = progressFor(uid); return lessons.find((l) => !done.has(l.slug)) || null; };
+const dailyCtx = (req) => {
+  const sk = daily.sky(req.user);
+  return { user: req.user, sk, prefs: sk.prefs, nextLesson: nextLessonFor(req.user.id), price: pricing.labels(req.user.currency || pricing.currencyFor(req)) };
+};
+app.get('/app/today', auth.requireAccess, (req, res) => {
+  const c = dailyCtx(req);
+  // Past the paid year: a calm renewal card instead of a new page (earlier pages stay readable).
+  const d = c.sk.lapsed ? { status: 'lapsed', n: c.sk.n } : daily.day(req.user, c.sk.n);
+  res.send(dailyViews.today({ ...c, d, tom: daily.tomorrow(req.user), saved: req.query.saved === '1' }));
+});
+app.get('/app/day/:n', auth.requireAccess, (req, res) => {
+  const n = Number(req.params.n);
+  if (!Number.isInteger(n) || n < 1) return res.status(404).send(views.notFound(req.user));
+  const c = dailyCtx(req);
+  if (n === c.sk.n) return res.redirect(303, `/app/today${req.query.saved === '1' ? '?saved=1' : ''}`);
+  const d = daily.day(req.user, n);
+  if (d.status === 'future') return res.send(dailyViews.notYet({ ...c, d }));
+  if (d.status !== 'past') return res.redirect(303, '/app/today'); // lapsed: Today shows the renewal card
+  daily.readLater(req.user, n); // a missed morning, read now: its star lights softly
+  res.send(dailyViews.dayPage({ ...c, d, saved: req.query.saved === '1' }));
+});
+// Save the journal note, and (today only) light the star.
+app.post('/app/day/:n', auth.requireAccess, (req, res) => {
+  const n = Number(req.params.n);
+  const s = daily.status(req.user);
+  if (!Number.isInteger(n) || n < 1 || n > s.n) return res.redirect(303, '/app/today');
+  daily.saveJournal(req.user, n, req.body.body);
+  if (req.body.light === '1' && n === s.n) daily.lightToday(req.user);
+  res.redirect(303, n === s.n ? '/app/today?saved=1' : `/app/day/${n}?saved=1`);
+});
+app.get('/app/sky', auth.requireAccess, (req, res) => res.send(dailyViews.sky({ user: req.user, sk: daily.sky(req.user) })));
+app.get('/app/journal', auth.requireAccess, (req, res) => {
+  const q = String(req.query.q || '').slice(0, 100);
+  const theme = daily.THEMES[req.query.theme] ? String(req.query.theme) : '';
+  const s = daily.status(req.user);
+  res.send(dailyViews.journal({ user: req.user, entries: daily.journalEntries(req.user, { q, theme }), first: daily.firstMorning(req.user), q, theme, start: s.start }));
+});
+app.get('/app/reminders', auth.requireAccess, (req, res) =>
+  res.send(dailyViews.reminders({ user: req.user, prefs: daily.ensurePrefs(req.user), saved: ['1', 'begin'].includes(req.query.saved) ? req.query.saved : '' })));
+app.post('/app/reminders', auth.requireAccess, (req, res) => {
+  const [h, m] = String(req.body.send_time || '').split(':');
+  daily.setPrefs(req.user, { tz: String(req.body.tz || ''), emailOn: req.body.email_on === '1', sendHour: h, sendMinute: m });
+  res.redirect(303, '/app/reminders?saved=1');
+});
+app.get('/app/begin-again', auth.requireAccess, (req, res) => res.send(dailyViews.beginAgain({ user: req.user, sk: daily.sky(req.user) })));
+app.post('/app/begin-again', auth.requireAccess, (req, res) => { daily.beginAgain(req.user); res.redirect(303, '/app/reminders?saved=begin'); });
+// The browser's own time zone, until the member picks one on Reminders.
+app.post('/app/tz', auth.requireAccess, (req, res) => { daily.setPrefs(req.user, { tz: String(req.body.tz || '').slice(0, 64), auto: true }); res.status(204).end(); });
 
 // Protected media: streamed with range support, never exposed at a public URL.
 const privateFile = (res) => res.set({ 'Cache-Control': 'private, no-store', 'Content-Disposition': 'inline' });
@@ -272,6 +453,13 @@ async function runDrip() {
   }
 }
 setInterval(() => { auth.cleanup(); runDrip().catch((e) => console.error('[drip]', e)); }, 60 * 60e3).unref();
+// The Daily Mission's morning emails and renewal reminders: checked every 10 minutes.
+// (On Render's free plan the server sleeps when idle and these stop; the paid compute plan keeps it awake.)
+const runDailyEmails = () => {
+  dailyEmail.runMorningEmails().catch((e) => console.error('[daily-email]', e.message));
+  dailyEmail.runRenewalReminders().catch((e) => console.error('[renewal-reminder]', e.message));
+};
+if (require.main === module) { setInterval(runDailyEmails, 10 * 60e3).unref(); setTimeout(runDailyEmails, 30e3).unref(); }
 
 // ---------- Start ----------
 const missingMedia = lessons.filter((l) => !fs.existsSync(path.join(CONTENT_DIR, 'media', l.video))).map((l) => l.video);
