@@ -27,7 +27,7 @@ const permissionProblem = (e) => e?.type === 'StripePermissionError' || e?.statu
 
   const checks = [
     ['Checkout Sessions: write (the Buy button)', async () => {
-      if (!env.STRIPE_PRICE_DAILY_YEARLY) throw new Error('STRIPE_PRICE_DAILY_YEARLY missing from the env file; run the setup first');
+      if (!env.STRIPE_PRICE_DAILY_YEARLY) return 'skip'; // needs the live price, which the setup creates
       const cs = await stripe.checkout.sessions.create({ mode: 'subscription', line_items: [{ price: env.STRIPE_PRICE_DAILY_YEARLY, quantity: 1 }],
         success_url: 'https://missionabundance.ca/welcome', cancel_url: 'https://missionabundance.ca/', metadata: { course_id: 'abundance-protocol', check_key: '1' } });
       await stripe.checkout.sessions.retrieve(cs.id);
@@ -39,9 +39,16 @@ const permissionProblem = (e) => e?.type === 'StripePermissionError' || e?.statu
     ['Customer portal: write (Manage billing)', () => stripe.billingPortal.sessions.create({ customer: NOPE.cus, return_url: 'https://missionabundance.ca/account', ...(env.STRIPE_PORTAL_CONFIG ? { configuration: env.STRIPE_PORTAL_CONFIG } : {}) })],
     ['Refunds: write (automatic refund on a fraud warning)', () => stripe.refunds.create({ payment_intent: NOPE.pi })],
   ];
+  // With --setup, also check what the one-time setup needs (same harmless "No such ..." method).
+  if (process.argv.includes('--setup')) checks.push(
+    ['Products: write (setup)', () => stripe.products.update('prod_check_key_nope', { metadata: { check: '1' } })],
+    ['Prices: write (setup)', () => stripe.prices.update('price_check_key_nope', { metadata: { check: '1' } })],
+    ['Customer portal: write (setup)', () => stripe.billingPortal.configurations.update('bpc_check_key_nope', { metadata: { check: '1' } })],
+    ['Webhook Endpoints: write (setup)', () => stripe.webhookEndpoints.update('we_check_key_nope', { metadata: { check: '1' } })],
+  );
   let missing = 0;
   for (const [label, fn] of checks) {
-    try { await fn(); console.log(`  ✓ ${label}`); }
+    try { const r = await fn(); console.log(r === 'skip' ? `  · ${label}: checked after the setup run` : `  ✓ ${label}`); }
     catch (e) {
       if (permissionProblem(e)) { missing++; console.log(`  ✗ ${label}: permission missing`); }
       else if (e.code === 'resource_missing' || /No such/i.test(e.message)) console.log(`  ✓ ${label}`);
