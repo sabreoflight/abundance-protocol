@@ -133,7 +133,7 @@ function renderMap() {
 
 function renderList() {
   $('list').innerHTML = G.map((g) => {
-    const es = g.entries.filter((e) => !onlyOpen || !marks[e.id] || marks[e.id].status === 'change' || stale(e));
+    const es = g.entries.map((e) => BY[e.id]).filter((e) => !onlyOpen || !marks[e.id] || marks[e.id].status === 'change' || stale(e));
     return '<h2 id="g-' + g.key + '">' + esc(g.day) + '</h2><p class="sub">' + esc(g.label) + '</p>' + (es.length ? es.map(card).join('') : '<p class="sub">All marked.</p>');
   }).join('');
 }
