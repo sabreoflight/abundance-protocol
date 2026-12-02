@@ -20,9 +20,12 @@ const ENV_FILE = arg('--env');
 const DRY = process.argv.includes('--look'); // only report what exists; change nothing
 if (ENV_FILE) Object.assign(process.env, envFile.read(ENV_FILE)); // before config reads .env, so these win
 const config = require('../lib/config');
-if (!config.STRIPE_SECRET_KEY) { console.error(`STRIPE_SECRET_KEY is not set in ${ENV_FILE || '.env'}`); process.exit(1); }
-const stripe = require('stripe')(config.STRIPE_SECRET_KEY);
-const live = /^[sr]k_live_/.test(config.STRIPE_SECRET_KEY);
+// STRIPE_SETUP_KEY (in .env.live) is a restricted key used only here, on this PC: Products, Prices,
+// Customer portal and Webhook endpoints, all Write. The site's own key never needs those.
+const KEY = process.env.STRIPE_SETUP_KEY || config.STRIPE_SECRET_KEY;
+if (!KEY) { console.error(`Neither STRIPE_SETUP_KEY nor STRIPE_SECRET_KEY is set in ${ENV_FILE || '.env'}`); process.exit(1); }
+const stripe = require('stripe')(KEY);
+const live = /^[sr]k_live_/.test(KEY);
 const SITE = config.PROD ? config.SITE_URL : 'https://missionabundance.ca';
 
 const ITEMS = [
@@ -116,11 +119,21 @@ async function findOrCreateWebhook(url) {
 }
 
 (async () => {
-  const acct = await stripe.accounts.retrieve();
-  console.log(`Stripe ${live ? 'LIVE' : 'test'} mode · account ${acct.id} (${acct.settings?.dashboard?.display_name || acct.business_profile?.name || 'no name'})\n`);
   const expect = arg('--account');
-  if (expect && acct.id !== expect) { console.error(`Refusing: this key belongs to ${acct.id}, not ${expect}.`); process.exit(1); }
   if (live && !expect) { console.error('Refusing a live key without --account acct_... (so it can only run on the intended account).'); process.exit(1); }
+  let acctId = null, acctName = '';
+  try {
+    const acct = await stripe.accounts.retrieve();
+    acctId = acct.id; acctName = acct.settings?.dashboard?.display_name || acct.business_profile?.name || '';
+  } catch {
+    // A restricted key may not be allowed to read the account. Stripe ids carry the last 10 characters
+    // of the account id (price_1Uhz…7PUMSX96Fa…), so check an existing product instead.
+    const product = (await stripe.products.list({ limit: 1 })).data[0];
+    if (expect && product && product.id.includes(expect.slice(-10))) acctId = expect;
+    else if (expect) { console.error(`Refusing: can't confirm this key belongs to ${expect} (no account access and no matching product).`); process.exit(1); }
+  }
+  console.log(`Stripe ${live ? 'LIVE' : 'test'} mode · account ${acctId || 'unknown'}${acctName ? ` (${acctName})` : ''}\n`);
+  if (expect && acctId !== expect) { console.error(`Refusing: this key belongs to ${acctId}, not ${expect}.`); process.exit(1); }
 
   if (DRY) console.log('Look only: nothing will be changed.\n');
   const out = {};
