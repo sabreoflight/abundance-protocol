@@ -37,11 +37,6 @@ code{color:#f2c46d;overflow-wrap:anywhere}
 
 <h2>Before launch</h2>
 <ol>
-<li><span class="tag you">You</span><b>Email volume.</b>
-<p>SMTP2GO's free plan is 1,000 a month and 200 a day, shared across all your domains. Morning emails alone use that up at about 30 members. The site caps itself at 150 a day. Plan a paid tier before then.</p></li>
-
-<li><span class="tag you">You</span><b>Three switches in the Mission Abundance Stripe Dashboard.</b>
-<p>Settings → Billing → Revenue recovery: turn on <b>Smart Retries</b> and the <b>failed-payment emails</b> (so a failed $9 renewal gets retried and the member is asked to update their card). Settings → Customer emails: turn on <b>successful payments</b> (Stripe's receipt, alongside our own welcome email).</p></li>
 <li><span class="tag you">You</span><b>Click through Stripe Checkout once, in test mode.</b>
 <p>Everything else was tested against real Stripe, but no person has yet clicked "Subscribe" on the checkout page and landed on the welcome page. Five minutes with test card 4242 4242 4242 4242.</p></li>
 
@@ -57,6 +52,8 @@ code{color:#f2c46d;overflow-wrap:anywhere}
 
 <h2>After launch, or someday</h2>
 <ol>
+<li><span class="tag you">You</span><b>Email volume: after the first 1 to 5 sales.</b>
+<p>Stay on SMTP2GO's free plan until sales come in, then decide on a paid plan. The free plan is 1,000 emails a month and 200 a day, shared across all your domains. Five members use about 150 a month; around 30 members would use it all. The site also caps itself at 150 a day.</p></li>
 <li><span class="tag both">Both</span><b>Keep the content ahead.</b>
 <p>35 days are written, so a member starting today runs out on January 5. Add one entry per weekday each week. <code>npm run admin -- daily-runway</code> warns when any pool is under 30 days.</p></li>
 <li><span class="tag me">Claude</span><b>Video bandwidth.</b>
@@ -73,6 +70,7 @@ code{color:#f2c46d;overflow-wrap:anywhere}
 
 <h2>Done recently</h2>
 <ol>
+<li><span class="tag done">Done</span><b>Stripe Dashboard switches</b> (December 2): Smart Retries and failed-payment emails, so a failed $9 renewal is retried and the member is asked to update their card; plus Stripe's receipt for successful payments.</li>
 <li><span class="tag done">Done</span><b>Email sending:</b> SMTP2GO sends as missionabundance.ca (December 2). The sample morning email scored 8.5/10 on mail-tester, with SPF, DKIM and DMARC passing and no blocklists. The only deduction was 3 links to pages that go live at launch. It also reached the inbox (not spam) of a fresh Gmail that had never had mail from you. On launch day, the four <code>SMTP_</code> values in <code>.env.live</code> go on Render.</li>
 <li><span class="tag done">Done</span><b>Disputes and fraud warnings:</b> a dispute closes access and cancels the subscription (a won dispute reopens the lessons); a Stripe fraud warning refunds at once; every checkout is labelled "Mission Abundance". Tested, including a real disputed payment in the sandbox.</li>
 <li><span class="tag done">Done</span><b>Stripe live setup:</b> prices, billing page and webhook on the live Mission Abundance account; the site key is narrowed to Checkout Sessions, Invoices, Subscriptions, Customer portal and Refunds, checked (and payouts, balance, customers and products are blocked); support email set (December 2). On launch day the six values in <code>.env.live</code> go on Render with the merge.</li>
