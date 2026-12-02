@@ -6,3 +6,4 @@ voice/
 *.tmp.mp4
 tools/.models/
 .env.live
+.env.render
