@@ -1,0 +1,78 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>A minute of gratitude</title>
+<style>
+html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}
+@font-face{font-family:"Inter";src:url("../fonts/inter-latin.woff2");font-weight:100 900}
+@font-face{font-family:"Tinos";src:url("../fonts/tinos_regular.woff2");font-weight:400}
+@font-face{font-family:"Tinos";src:url("../fonts/tinos_bold.woff2");font-weight:700}
+</style></head>
+<body><canvas id="c"></canvas>
+<script>
+/* "A minute of gratitude": a short guided meditation for social. No teaching, no pitch, no end card.
+   Script: production/social/a-minute-of-gratitude.json. One light breathes at the centre. A 3-2-1 countdown
+   paced to the breath (in 2.5 s, out 2.5 s). Then every "thank you" sends a gold spark out to stay, until the
+   sky is full; "let it spill over" scatters a burst of light; three thank-yous pulse; the close settles.
+   Narration starts (s): 0.8 4.0 9.0 14.0 | 33.0 38.2 43.5 51.8 59.3 65.5 73.2 80.9 87.5 92.9 98.4 100.6 102.8 106.4 110.6 */
+const CD=17, G=32.4, SPILL=88.98, TY=[98.4,100.6,102.8], CLOSE=106.4;
+const SPARKS=[33.0,38.2,43.5,46.56,51.8,54.04,55.51,59.3,65.5,67.5,69.07,73.2,80.9,87.5,SPILL,92.9,94.44];
+const _c=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), _eo=x=>1-Math.pow(1-_c(x),3), _eio=x=>{x=_c(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+// one breath: 8.5 s in the intro (two full breaths end exactly at the countdown), 5 s in the countdown, 8 s after
+const breath=t=>t<CD?.5-.5*Math.cos(Math.PI*2*t/8.5):t<CD+15?.5-.5*Math.cos(Math.PI*2*(t-CD)/5):.5-.5*Math.cos(Math.PI*2*(t-CD-15)/8);
+const spot=k=>{const a=k*2.39996+.6,r=78+44*Math.sqrt(k);return [Math.cos(a)*r,Math.sin(a)*r*.86]};
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const BURST=Array.from({length:110},()=>({a:rnd()*Math.PI*2,r:170+rnd()*420,s:2+rnd()*3.2,ph:rnd()*6.3,d:rnd()*1.6}));
+window.VIDEO={
+  dur:120, endAt:999,
+  bg:[[0,'#0a0f24','#171a33'],[CD,'#090d20','#151831'],[G,'#0a0f24','#1d1a30'],[SPILL,'#120f26','#2a1f3d'],[CLOSE,'#150f25','#2e2140'],[120,'#0c0d20','#241b36']],
+  dust:(d,gt)=>d.y-gt*d.s*.35,
+  scenes:[
+    {start:0,    dur:3.6, lines:[['This is one minute\nof *gratitude*.','This is one minute of *gratitude*.',1,.6,null,'h',{fade:1.4}]]},
+    {start:3.6,  dur:5.0, stack:true, lines:[['Nothing to learn.\nNothing to fix.','Nothing to learn. Nothing to fix.',1,.4,null,'h',{fade:1.2}],['Just you, and a *breath*.','Just you, and a *breath*.',2,2.85,null,'h',{fade:1.2}]]},
+    {start:8.6,  dur:5.0, stack:true, lines:[['Get comfortable,\nwherever you are.','Get comfortable, wherever you are.',1,.4,null,'h',{fade:1.2}],['Let your shoulders *soften*.','Let your shoulders *soften*.',2,2.6,null,'h',{fade:1.2}]]},
+    {start:13.6, dur:3.4, lines:[['We\'ll begin in\n*three breaths*.','We\'ll begin in *three breaths*.',1,.4,null,'h',{fade:1.2}]]},
+    {start:17,   dur:15.4, lines:[]},   // the countdown is drawn with the visual
+    {start:32.4, dur:5.5, stack:true, lines:[['Thank you for this *breath*.','Thank you for this *breath*.',1,.6,null,'h',{fade:1.2}],['And this one.','And this one.',2,2.2,null,'h',{fade:1.2}]]},
+    {start:37.9, dur:5.3, lines:[['Thank you for this *day*,\nwhatever it holds.','Thank you for this *day*, whatever it holds.',1,.3,null,'h',{fade:1.2}]]},
+    {start:43.2, dur:8.3, stack:true, y:{v:1180}, lines:[['Thank you for this *body*\nthat carried you here.','Thank you for this *body* that carried you here.',1,.3,null,'h',{fade:1.2}],['For your *heart*, that has\nnever once stopped.','For your *heart*, that has never once stopped.',2,3.36,null,'h',{fade:1.2}]]},
+    {start:51.5, dur:7.5, stack:true, y:{v:1150,h:715}, lines:[['Thank you for the people\nwho *love* you.','Thank you for the people who *love* you.',1,.3,null,'h',{fade:1.2}],['Picture one of them now.','Picture one of them now.',2,2.54,null,'h',{fade:1.2}],['See them *smile*.','See them *smile*.',2,4.01,null,'h',{fade:1.2}]]},
+    {start:59.0, dur:6.2, lines:[['Thank you for the ones\nwho *taught* you,\neven the hard way.','Thank you for the ones who *taught* you,\neven the hard way.',1,.3,null,'h',{fade:1.2}]]},
+    {start:65.2, dur:7.7, stack:true, y:{v:1150,h:715}, lines:[['Thank you for the\n*roof* above you.','Thank you for the *roof* above you.',1,.3,null,'h',{fade:1.2}],['The *water* you drank.','The *water* you drank.',2,2.3,null,'h',{fade:1.2}],['The *food* you\'ll eat today.','The *food* you\'ll eat today.',2,3.87,null,'h',{fade:1.2}]]},
+    {start:72.9, dur:7.7, stack:true, y:{v:1180}, lines:[['Thank you for every\nsmall thing that\nwent *right*, without\nyou ever having to ask.','Thank you for every small thing that went *right*,\nwithout you ever having to ask.',1,.3,null,'h',{fade:1.2}]]},
+    {start:80.6, dur:6.6, lines:[['Thank you for what you have,\n*right now*,\nexactly as it is.','Thank you for what you have, *right now*,\nexactly as it is.',1,.3,null,'h',{fade:1.2}]]},
+    {start:87.2, dur:5.4, stack:true, lines:[['Let it *fill you up*.','Let it *fill you up*.',1,.3,null,'h',{fade:1}],['Let it *spill over*.','Let it *spill over*.',2,1.78,null,'h',{fade:1}]]},
+    {start:92.6, dur:5.5, stack:true, lines:[['There is *so much* here.','There is *so much* here.',1,.3,null,'h',{fade:1.2}],['There always was.','There always was.',2,1.84,null,'h',{fade:1.2}]]},
+    {start:98.1, dur:8.0, stack:true, y:{v:1180,h:715}, lines:[['Thank you.','Thank you.',1,.3,null,'h',{fade:.9}],['Thank you.','Thank you.',2,2.5,null,'h',{fade:.9}],['*Thank you.*','*Thank you.*',2,4.7,null,'h',{fade:.9}]]},
+    {start:106.1,dur:4.2, lines:[['One more *breath*.','One more *breath*.',1,.3,null,'h',{fade:1.4}]]},
+    {start:110.3,dur:9.7, last:true, lines:[['Carry this with you,\ninto whatever comes next.','Carry this with you, into whatever comes next.',1,.3,7.2,'h',{fade:1.4}]]},   // the words go first; the sky holds a moment
+  ],
+  visual(gt){
+    const b=breath(gt), cd=gt>=CD-.4&&gt<G+.6, cdA=_eo((gt-CD+.4)/.8)*(1-_eo((gt-G+.2)/.8));
+    const lit=SPARKS.filter(s=>gt>s).length, fill=_c(lit/SPARKS.length), end=_eo((gt-CLOSE)/6);
+    // the centre light breathes; dimmer while the countdown number sits on it, fuller as the sky fills
+    const cC=mix(mix(WARM,WHITE,.35),GOLD,_eo((gt-G)/6)), cA=(.55+.25*fill)*(1-.55*cdA);
+    orb(0,0,(84+40*fill)*(1+.22*b),cC,cA);orb(0,0,(170+90*fill)*(1+.18*b),GOLD,(.06+.14*fill)*(1-.5*cdA));dot(0,0,9+3*b,mix(cC,[255,255,255],.5),.9*(1-.6*cdA));
+    // breath rings, slow, in and out with the breath
+    for(let k=0;k<3;k++)ring(0,0,(110+k*46)*(1+.2*b),GOLD,(.10-.025*k)*(1-cdA*.3),1.2);
+    // the countdown: a ring that closes over 15 s, a number per breath, and the breath cue
+    if(cdA>0){const u=_c((gt-CD)/15),n=3-Math.min(2,Math.floor((gt-CD)/5)),ph=((gt-CD)%5)/5,na=Math.sin(Math.PI*_c(ph))**.35;
+      ctx.strokeStyle=rgba(GOLD,.55*cdA);ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(0,0,168,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-u));ctx.stroke();
+      ring(0,0,168,GOLD,.12*cdA,1);
+      ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='400 150px Tinos';ctx.shadowColor=rgba(GOLD,.6*cdA);ctx.shadowBlur=18;
+      ctx.fillStyle=rgba([246,242,232],cdA*na);ctx.fillText(String(n),0,4);ctx.shadowBlur=0;
+      ctx.font='300 26px Inter';ctx.letterSpacing='6px';const cue=ph<.5?'BREATHE IN':'BREATHE OUT',ca=Math.sin(Math.PI*_c((ph<.5?ph:ph-.5)*2))**.5;
+      ctx.fillStyle=rgba([197,205,230],.85*cdA*ca);ctx.fillText(cue,3,232);ctx.restore()}
+    // the burst when it spills over: tiny lights scattering out to the edges and staying
+    if(gt>SPILL){const fl=_c((gt-SPILL)/.5)*(1-_eo((gt-SPILL-.5)/2.5));orb(0,0,420,GOLD,.35*fl);   // a soft bloom as it overflows
+      BURST.forEach(p=>{const u=_eio((gt-SPILL-p.d*.3)/(3.2+p.d)),x=Math.cos(p.a)*p.r*u,y=Math.sin(p.a)*p.r*u*(Math.sin(p.a)>0?.42:.95),a=_eo((gt-SPILL-p.d*.3)/.5)*(.55+.3*Math.sin(gt*1.7+p.ph))*(1-.3*end);
+      orb(x,y,p.s*5,GOLD,.18*a);dot(x,y,p.s,mix(GOLD,[255,240,205],.5),a)})}
+    // a gold spark for every thank-you: it flies out and stays
+    SPARKS.forEach((s,k)=>{if(gt<s)return;const [tx,ty]=spot(k),u=_eio((gt-s)/1.7),x=tx*u,y=ty*u,born=_eo((gt-s)/.4),tw=.75+.25*Math.sin(gt*1.3+k*1.7);
+      if(u<1)for(let j=1;j<6;j++){const v=Math.max(0,u-j*.05);dot(tx*v,ty*v,3-j*.4,GOLD,.25*born*(1-j/6))}
+      orb(x,y,28*tw,GOLD,.34*born);dot(x,y,4.2,[255,238,190],.95*born*tw);if(u>.95)star4(x,y,11*tw,GOLD,.4*born,gt*.15+k)});
+    // three thank-yous: three warm pulses from the centre
+    TY.forEach((t0,i)=>{if(gt<t0)return;const u=_c((gt-t0)/3.2);ring(0,0,60+u*(360+i*60),GOLD,.5*(1-u),2);orb(0,0,(90+40*i)*(1+u*.4),GOLD,.22*(1-u))});
+  },
+};
+</script>
+<script src="social_common.js"></script>
+</body></html>

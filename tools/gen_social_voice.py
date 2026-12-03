@@ -18,7 +18,7 @@ out.mkdir(parents=True, exist_ok=True)
 kokoro = Kokoro(str(ROOT / "tools" / ".models" / "kokoro-v1.0.int8.onnx"), str(ROOT / "tools" / ".models" / "voices-v1.0.bin"))
 durs = []
 for i, text in enumerate(spec["lines"], 1):
-    audio, sr = kokoro.create(text, voice="am_michael", speed=0.95, lang="en-us")
+    audio, sr = kokoro.create(text, voice="am_michael", speed=spec.get("speed", 0.95), lang="en-us")  # meditations run a touch slower
     sf.write(out / f"{i:02d}.wav", audio, sr)
     durs.append(round(len(audio) / sr, 3))
     print(f"{i:02d}.wav {durs[-1]:.2f}s  {text}")

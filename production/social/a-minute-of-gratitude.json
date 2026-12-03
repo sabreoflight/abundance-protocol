@@ -1,0 +1,177 @@
+{
+  "title": "A minute of gratitude",
+  "approved": "2026-12-03 (Kennon: a short gratitude meditation for social, 1-2 minutes; no teaching, no pitch, no expectations; brief intro, visual countdown, then a solid minute of effusive gratitude. Script by Claude, for his review)",
+  "speed": 0.9,
+  "lines": [
+    "This is one minute of gratitude.",
+    "Nothing to learn. Nothing to fix. Just you, and a breath.",
+    "Get comfortable, wherever you are. Let your shoulders soften.",
+    "We'll begin in three breaths.",
+    "Thank you for this breath. And this one.",
+    "Thank you for this day, whatever it holds.",
+    "Thank you for this body that carried you here. For your heart, that has never once stopped.",
+    "Thank you for the people who love you. Picture one of them now. See them smile.",
+    "Thank you for the ones who taught you, even the hard way.",
+    "Thank you for the roof above you. The water you drank. The food you'll eat today.",
+    "Thank you for every small thing that went right, without you ever having to ask.",
+    "Thank you for what you have, right now, exactly as it is.",
+    "Let it fill you up. Let it spill over.",
+    "There is so much here. There always was.",
+    "Thank you.",
+    "Thank you.",
+    "Thank you.",
+    "One more breath.",
+    "Carry this with you, into whatever comes next."
+  ],
+  "starts": [
+    0.8,
+    4,
+    9,
+    14,
+    33,
+    38.2,
+    43.5,
+    51.8,
+    59.3,
+    65.5,
+    73.2,
+    80.9,
+    87.5,
+    92.9,
+    98.4,
+    100.6,
+    102.8,
+    106.4,
+    110.6
+  ],
+  "music": {
+    "dur": 120,
+    "cut": 0,
+    "quiet_end": 0.5,
+    "release": 32.6,
+    "end": 113.8,
+    "think": [
+      0.5,
+      32.6
+    ],
+    "chimes": [
+      [
+        17,
+        74
+      ],
+      [
+        22,
+        74
+      ],
+      [
+        27,
+        74
+      ],
+      [
+        34.5,
+        81
+      ],
+      [
+        39.7,
+        83
+      ],
+      [
+        45,
+        86
+      ],
+      [
+        48.06,
+        88
+      ],
+      [
+        53.3,
+        90
+      ],
+      [
+        55.54,
+        93
+      ],
+      [
+        57.01,
+        81
+      ],
+      [
+        60.8,
+        83
+      ],
+      [
+        67,
+        86
+      ],
+      [
+        69,
+        88
+      ],
+      [
+        70.57,
+        90
+      ],
+      [
+        74.7,
+        93
+      ],
+      [
+        82.4,
+        81
+      ],
+      [
+        89,
+        83
+      ],
+      [
+        90.48,
+        86
+      ],
+      [
+        94.4,
+        88
+      ],
+      [
+        95.94,
+        90
+      ],
+      [
+        89.3,
+        81
+      ],
+      [
+        89.58,
+        86
+      ],
+      [
+        89.86,
+        90
+      ],
+      [
+        90.14,
+        81
+      ],
+      [
+        90.42,
+        98
+      ],
+      [
+        90.7,
+        102
+      ],
+      [
+        98.5,
+        74
+      ],
+      [
+        100.7,
+        78
+      ],
+      [
+        102.9,
+        81
+      ]
+    ]
+  },
+  "release": null
+}
