@@ -1,19 +1,95 @@
 {
   "rule": "Kennon, 2026-12-02: same sentiment (the release, the exhale), different words. Never the same release line in two videos back to back (by build order and by posting order); an occasional repeat further apart is fine.",
   "bank": [
-    {"id": 1, "vo": "Let go of the fight. Your shoulders drop. You can finally breathe.", "screen": ["Your shoulders drop.", "You can finally *breathe*."]},
-    {"id": 2, "vo": "Exhale. There's nothing to prove today.", "screen": ["Exhale.", "Nothing to *prove* today."]},
-    {"id": 3, "vo": "Breathe out. You're not behind. You're here.", "screen": ["You're not behind.", "You're *here*."]},
-    {"id": 4, "vo": "Unclench your jaw. Let the morning be quiet.", "screen": ["Unclench your jaw.", "Let the morning be *quiet*."]},
-    {"id": 5, "vo": "Loosen your grip. Let it come to you.", "screen": ["Loosen your grip.", "Let it *come to you*."]},
-    {"id": 6, "vo": "Set it down. Feel how light the day gets.", "screen": ["Set it down.", "The day gets *lighter*."]},
-    {"id": 7, "vo": "Stop counting. Notice what's already yours.", "screen": ["Stop counting.", "Notice what's *already yours*."]},
-    {"id": 8, "vo": "Stand still a moment. Let the ground hold you.", "screen": ["Stand still.", "Let the ground *hold you*."]},
-    {"id": 9, "vo": "The knot loosens. The day opens up.", "screen": ["The knot loosens.", "The day *opens up*."]}
+    {
+      "id": 1,
+      "vo": "Let go of the fight. Your shoulders drop. You can finally breathe.",
+      "screen": [
+        "Your shoulders drop.",
+        "You can finally *breathe*."
+      ]
+    },
+    {
+      "id": 2,
+      "vo": "Exhale. There's nothing to prove today.",
+      "screen": [
+        "Exhale.",
+        "Nothing to *prove* today."
+      ]
+    },
+    {
+      "id": 3,
+      "vo": "Breathe out. You're not behind. You're here.",
+      "screen": [
+        "You're not behind.",
+        "You're *here*."
+      ]
+    },
+    {
+      "id": 4,
+      "vo": "Unclench your jaw. Let the morning be quiet.",
+      "screen": [
+        "Unclench your jaw.",
+        "Let the morning be *quiet*."
+      ]
+    },
+    {
+      "id": 5,
+      "vo": "Loosen your grip. Let it come to you.",
+      "screen": [
+        "Loosen your grip.",
+        "Let it *come to you*."
+      ]
+    },
+    {
+      "id": 6,
+      "vo": "Set it down. Feel how light the day gets.",
+      "screen": [
+        "Set it down.",
+        "The day gets *lighter*."
+      ]
+    },
+    {
+      "id": 7,
+      "vo": "Stop counting. Notice what's already yours.",
+      "screen": [
+        "Stop counting.",
+        "Notice what's *already yours*."
+      ]
+    },
+    {
+      "id": 8,
+      "vo": "Stand still a moment. Let the ground hold you.",
+      "screen": [
+        "Stand still.",
+        "Let the ground *hold you*."
+      ]
+    },
+    {
+      "id": 9,
+      "vo": "The knot loosens. The day opens up.",
+      "screen": [
+        "The knot loosens.",
+        "The day *opens up*."
+      ]
+    }
   ],
   "used": [
-    {"video": "the-weight", "release": 1},
-    {"video": "for-the-one-who-was-right", "release": 2}
+    {
+      "video": "the-weight",
+      "release": 1
+    },
+    {
+      "video": "for-the-one-who-was-right",
+      "release": 2
+    },
+    {
+      "video": "for-the-one-keeping-score",
+      "release": 7
+    }
   ],
-  "planned": {"for-the-one-keeping-score": 7, "for-the-one-spinning": 8, "for-the-one-asking-how": 3}
+  "planned": {
+    "for-the-one-spinning": 8,
+    "for-the-one-asking-how": 3
+  }
 }

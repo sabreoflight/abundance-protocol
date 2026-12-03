@@ -48,6 +48,9 @@ if M.get("heartbeat"):
         tb += 60 / (58 + 26 * x ** 1.4)
 for h in M.get("hits", []): thump(h, 0.42, 44)
 pad([69, 74, 76], ramp(QEND, QEND + 1.5) * (1 - ramp(REL + 1.0, REL + 3.5)), amp=0.018, lfo_rate=0.11)
+if M.get("think"):  # optional: an open, unresolved pad (D A E A) under a long "something to consider" stretch
+    a, b = M["think"]
+    pad([50, 57, 64, 69], ramp(a, a + 3) * (1 - ramp(b - 1.0, b + 1.5)), amp=0.03, lfo_rate=0.05)
 pad([38, 45, 50, 54, 57, 64, 69], ramp(REL - 0.3, REL + 2.8) * (1 - ramp(DUR - 4.5, DUR)), amp=0.05)
 
 chime_l = np.zeros(N); chime_r = np.zeros(N)

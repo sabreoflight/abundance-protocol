@@ -1,0 +1,104 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>For the one keeping score</title>
+<style>
+html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}
+@font-face{font-family:"Inter";src:url("../fonts/inter-latin.woff2");font-weight:100 900}
+@font-face{font-family:"Tinos";src:url("../fonts/tinos_regular.woff2");font-weight:400}
+@font-face{font-family:"Tinos";src:url("../fonts/tinos_bold.woff2");font-weight:700}
+</style></head>
+<body><canvas id="c"></canvas>
+<script>
+/* "For the one keeping score". Script: production/social/for-the-one-keeping-score.json (TikTok first).
+   Columns of light rise like a scoreboard; yours is the one made of many small moments, always shorter.
+   Silence: everything freezes. The challenge: their stems vanish (you only see their highlights), you pull
+   ahead and it isn't enough, someone new towers beside you. "Maybe it's the counting": the scoreboard dissolves
+   into a loose field of lights. Wattles: your light makes something new. The practice: three of the small lights
+   that were dim around you all along come on, one, two, three. Release: the rest light gold.
+   Narration starts (s): 0.4 3.0 4.75 6.35 8.4 12.4 18.0 20.5 25.8 30.0 33.5 38.5 46.3 50.0 54.1 58.1 */
+const PROMO=3.0, HOUSE=4.75, AHEAD=6.35, MID=8.4, SHORT=10.07, CHASE=12.4, FREEZE=15.9, RETURN=17.9, LIFE=20.5, FIVESEC=22.6,
+  PULLED=25.8, ENOUGH=28.0, NEWONE=30.0, NUMBER=33.5, COUNTING=36.17, QUOTE=38.5, CREATE=41.88, TRY=46.3, NAME=50.0, LOUD=52.22,
+  REL=53.9, FIVE=58.0, END=62.2;
+const _c=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), _eo=x=>1-Math.pow(1-_c(x),3), _eio=x=>{x=_c(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+const mt=gt=>gt<FREEZE?gt:gt<RETURN?FREEZE+.35*_eo((gt-FREEZE)/.7):FREEZE+.35+(gt-RETURN);   // motion slows to a stop in the silence
+const XS=[-270,-180,-90,90,180,270], BASE=200, H0=[150,205,118,185,135,240];
+const JUMPS=[[3,PROMO+.3,95],[1,HOUSE+.3,85],[5,AHEAD+.3,70],[0,CHASE+.5,30],[2,CHASE+1.2,35],[4,CHASE+1.9,40],[3,CHASE+2.6,30],[1,CHASE+3.2,30]];
+const PUSHES=[CHASE+.2,CHASE+.9,CHASE+1.6,CHASE+2.3];
+const FIELD=[[-250,-150],[-150,120],[-60,-230],[120,-190],[230,40],[200,-60]], NEWFIELD=[-200,30];
+const motes=Array.from({length:12},(_,k)=>({a:k*Math.PI*2/12+.26,r:84+(k%2)*34}));   // (TAU isn't defined until social_common.js loads)
+const lit=k=>k<3?NAME+.55+k*.5:REL+.2+(k-3)*.13;   // the three named first, the rest on the release
+const growth=(i,t)=>2.2*Math.min(t,NUMBER)*(1+(i%3)*.3);
+const colH=(i,t)=>H0[i]+growth(i,t)+JUMPS.filter(j=>j[0]===i).reduce((s,j)=>s+j[2]*_eio((t-j[1])/.5),0);
+const youH=t=>70+Math.min(t,NUMBER)+PUSHES.reduce((s,p)=>s+14*_eio((t-p)/.4),0)+80*_eio((t-PULLED-.3)/1.6);
+window.VIDEO={
+  dur:68.2, endAt:END,
+  bg:[[0,'#0f1022','#22192f'],[MID,'#0f1022','#22192f'],[MID+2,'#070914','#0f1424'],[FREEZE,'#05060c','#0b0e18'],[RETURN,'#090b17','#171a2c'],
+      [QUOTE,'#0b0c1b','#1a182e'],[REL,'#0c0d1c','#1d1a30'],[REL+3,'#140f24','#2a1f3d'],[68.2,'#0a0f24','#2a1f3d']],
+  dust:(d,gt)=>d.y-mt(gt)*d.s*.45-Math.max(0,gt-REL)*d.s*.6,
+  scenes:[
+    {start:0,    dur:2.85, lines:[['For the one\nkeeping *score*.','For the one keeping *score*.',1,.4,null,'h',{fade:1.1}]]},
+    {start:2.85, dur:1.75, fade:.3, lines:[['Who got the *promotion*.','Who got the *promotion*.',1,.15,null,'h',{fade:.5}]]},
+    {start:4.6,  dur:1.6,  fade:.3, lines:[['Who bought the *house*.','Who bought the *house*.',1,.15,null,'h',{fade:.5}]]},
+    {start:6.2,  dur:2.0,  fade:.3, lines:[['Who\'s pulling *ahead*.','Who\'s pulling *ahead*.',1,.15,null,'h',{fade:.5}]]},
+    {start:8.2,  dur:4.0,  stack:true, lines:[['You add it up at midnight.','You add it up at midnight,',1,.2,null,'h',{fade:1}],['You always come up *short*.','and you always come up *short*.',2,1.87,null,'h',{fade:1}]]},
+    {start:12.2, dur:3.7,  stack:true, lines:[['The harder you *chase*,','The harder you *chase*,',1,.3,null,'h',{fade:1}],['the further ahead they seem.','the further ahead they seem.',2,1.87,null,'h',{fade:1}]]},
+    {start:15.9, dur:2.0,  lines:[]},
+    {start:17.9, dur:2.4,  lines:[['Here\'s something\nto *chew on*.','Here\'s something to *chew on*.',1,.1,null,'h',{fade:1}]]},
+    {start:20.3, dur:5.3,  stack:true, lines:[['Your *whole life*,','Your *whole life*,',1,.2,null,'h',{fade:1}],['against the best\n*five seconds* of theirs.','against the best *five seconds* of theirs.',2,2.3,null,'h',{fade:1}]]},
+    {start:25.6, dur:4.2,  stack:true, lines:[['The last time\nyou pulled ahead,','The last time you pulled ahead,',1,.2,null,'h',{fade:1}],['did it feel like *enough*?','did it feel like *enough*?',2,2.4,null,'h',{fade:1}]]},
+    {start:29.8, dur:3.5,  lines:[['Or did you just find\nsomeone new to *chase*?','Or did you just find someone new to *chase*?',1,.2,null,'h',{fade:1}]]},
+    {start:33.3, dur:4.9,  stack:true, lines:[['Maybe the number\nwas never the problem.','Maybe the number was never the problem.',1,.2,null,'h',{fade:1}],['Maybe it\'s the *counting*.','Maybe it\'s the *counting*.',2,2.87,null,'h',{fade:1}]]},
+    {start:38.2, dur:7.7,  stack:true, y:{v:1140,h:716}, lines:[
+      ['In 1910, Wallace Wattles wrote:','In 1910, Wallace Wattles wrote:',1,.3,null,'s',{fade:1,size:{v:40,h:34}}],
+      ['“You are to *create*,\nnot to compete for what\nis already created.”','“You are to *create*, not to compete\nfor what is already created.”',2,3.68,null,'h',{fade:1.2,size:{v:70,h:64}}]]},
+    {start:45.9, dur:3.9,  lines:[['Try this tomorrow,\nbefore you pick up your *phone*.','Try this tomorrow, before you pick up your *phone*.',1,.4,null,'h',{fade:1}]]},
+    {start:49.8, dur:4.1,  stack:true, lines:[['Name three things\nyou already *have*.','Name three things you already *have*.',1,.2,null,'h',{fade:1}],['*Out loud.*','*Out loud.*',2,2.42,null,'h',{fade:.6}]]},
+    {start:53.9, dur:4.1,  stack:true, lines:[['Stop counting.','Stop counting.',1,.2,null,'h',{fade:1}],['Notice what\'s *already yours*.','Notice what\'s *already yours*.',2,1.52,null,'h',{fade:1}]]},
+    {start:58.0, dur:4.2,  stack:true, lines:[['That\'s how the practice starts.','That\'s how the practice starts.',1,.1,null,'h',{fade:1}],['*Five minutes* a morning.','*Five minutes* a morning.',2,2.0,null,'h',{fade:1}]]},
+    {start:62.2, dur:6.0,  last:true, brand:true, lines:[]},
+  ],
+  visual(gt){
+    const t=mt(gt), hush=gt>FREEZE&&gt<RETURN+.5?lerp(.55,1,_eo((gt-RETURN)/.5)):1;
+    const scatter=_eio((gt-COUNTING)/5), rel=_eo((gt-REL)/2.6), warm=_eo((gt-REL-.3)/2.2), toC=_eio((gt-COUNTING-.5)/4);
+    const stemA=(1-.8*_eo((gt-FIVESEC)/.8))*(1-_eo((gt-NUMBER)/2.5));      // their stems: gone at "five seconds", the rest at "the number"
+    const youStem=1-_eo((gt-NUMBER-.8)/2.5), measureA=(gt<MID?0:_eo((gt-MID)/1))*(gt<RETURN?1:.45)*(1-_eo((gt-COUNTING)/1.5));
+    // you: a column of small moments, then a single light that drifts to the centre
+    const yh=youH(t), yTop=[0,BASE-yh], you=[lerp(0,0,toC),lerp(BASE-yh,0,toC)];
+    // others' tops
+    const tops=XS.map((x,i)=>{const h=colH(i,t),p=[x,BASE-h];return [lerp(p[0],FIELD[i][0],scatter),lerp(p[1],FIELD[i][1],scatter),h]});
+    // rings opening outward on the release (family resemblance to the other videos)
+    for(let k=0;k<8;k++){const ph=((k/8+.05*Math.max(0,gt-REL))%1);ring(you[0],you[1],(60+ph*440)*(1+rel*.2),GOLD,rel*.3*(1-ph)*_c(ph*6),1.2)}
+    // the measuring line at your height, and the gaps up to everyone above you
+    if(measureA>0){ctx.save();ctx.setLineDash([6,9]);ctx.strokeStyle=rgba(GRAY,.45*measureA*hush);ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(-310,yTop[1]);ctx.lineTo(310,yTop[1]);ctx.stroke();ctx.restore();
+      const flash=Math.max(_c(1-Math.abs(gt-SHORT-.3)/.8),...PUSHES.map(p=>_c(1-Math.abs(gt-p-.45)/.5)*.8));
+      tops.forEach(([x,y])=>{if(y<yTop[1]-4){ctx.strokeStyle=rgba(ROSE,(.22+.5*flash)*measureA*hush);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,yTop[1]);ctx.lineTo(x,y+30);ctx.stroke()}})}
+    // their stems and tops
+    tops.forEach(([x,y,h],i)=>{
+      if(stemA>0){ctx.strokeStyle=rgba(STEEL,.42*stemA*hush);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(XS[i],BASE);ctx.lineTo(x,y);ctx.stroke()}
+      const hl=gt>FIVESEC-.2&&gt<FIVESEC+3?_c(1-Math.abs(gt-FIVESEC-.25-i*.28)/.35):0;   // their highlights, one after another
+      const c=mix(mix(WHITE,STEEL,_eo((gt-MID)/3)*.6),GOLD,warm*.8), a=lerp(1,.55,scatter)*(1-.3*_eo((gt-QUOTE)/3))*hush+.35*rel;
+      orb(x,y,62+40*hl,c,(.34+.4*hl)*a);dot(x,y,6.5+3*hl,mix(c,[255,255,255],.5),.85*a);if(hl>0)ring(x,y,20+60*(1-hl),WHITE,.5*hl,1.2);
+      if(warm>0)star4(x,y,12*warm,GOLD,.45*warm,gt*.1+i);
+    });
+    // someone new to chase: a tall bright column right beside you
+    if(gt>NEWONE-.2){const nh=340*_eio((gt-NEWONE)/1.4),nx=lerp(45,NEWFIELD[0],scatter),ny=lerp(BASE-nh,NEWFIELD[1],scatter),na=_eo((gt-NEWONE)/.6)*lerp(1,.55,scatter)*hush+.35*rel;
+      if(stemA>0||gt<NUMBER+2.5){ctx.strokeStyle=rgba(WHITE,.5*(1-_eo((gt-NUMBER)/2.5))*_eo((gt-NEWONE)/.6));ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(45,BASE);ctx.lineTo(nx,ny);ctx.stroke()}
+      const c=mix(WHITE,GOLD,warm*.8);orb(nx,ny,70,c,.4*na);dot(nx,ny,7,mix(c,[255,255,255],.5),.9*na)}
+    // your stem: the whole life, made of many small moments
+    if(youStem>0){const life=_c(1-Math.abs(gt-LIFE-.9)/1.6);for(let y=BASE;y>yTop[1]+18;y-=10){const k=(BASE-y)/10;
+      dot(0,y,2.1+.8*life,WARM,(.3+.45*life*(.6+.4*Math.sin(gt*3+k)))*youStem*hush)}}
+    // the small lights that were around you all along: dim until named, gold on the release
+    motes.forEach((m,k)=>{const a=m.a+gt*.05,x=you[0]+Math.cos(a)*m.r,y=you[1]+Math.sin(a)*m.r*.8,on=_eo((gt-lit(k))/.6),loud=k<3?_c(1-Math.abs(gt-LOUD-.3)/.5):0;
+      dot(x,y,2.4+2.6*on+1.5*loud,mix(GRAY,GOLD,on),(.16+.75*on)*hush);if(on>0)orb(x,y,26*(1+.4*loud),GOLD,.32*on)});
+    // something new, made (Wattles: create)
+    if(gt>CREATE){const u=_eio((gt-CREATE)/2.2),x=you[0]+lerp(0,-130,u),y=you[1]+lerp(0,-70,u);const a=_eo((gt-CREATE)/.4);orb(x,y,30,GOLD,.38*a);dot(x,y,4.5,[255,238,190],.95*a)}
+    // your light
+    const pulled=_c(1-Math.abs(gt-PULLED-1.6)/1.1), flat=_eo((gt-ENOUGH-.6)/1);
+    const cY=mix(mix(WARM,WHITE,.4),GOLD,Math.max(warm,pulled*.7*(1-flat))), aY=(.7+.25*pulled-.15*flat*(1-toC))*hush;
+    orb(you[0],you[1],(66+22*pulled+30*rel)*(1+.08*Math.sin(gt*1.3)),cY,.5*aY+.15*rel);dot(you[0],you[1],8+3*rel,mix(cY,[255,255,255],.5),.95*hush);
+    const br=gt>REL+3?.5-.5*Math.cos((gt-REL-3)/7*TAU):0;orb(you[0],you[1],(120+80*rel)*(1+.12*br),GOLD,.26*rel);
+    if(gt>FIVE-1)star4(you[0],you[1],64*_eo((gt-FIVE+1)/2),GOLD,.55*_eo((gt-FIVE+1)/2),gt*.1);
+  },
+};
+</script>
+<script src="social_common.js"></script>
+</body></html>

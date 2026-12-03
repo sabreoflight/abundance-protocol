@@ -39,10 +39,15 @@ function vBrand(t) { const e = eo(t / 1.2); for (let k = 0; k < 6; k++) { const 
 
 let LT = 0, A = 1;
 const KCOL = { h: [246, 242, 232], s: [197, 205, 230] };
-function T(str, y, size, t0, t1, kind = 'h') {
-  const p = eo((LT - t0) / 1.8); const a = p * (t1 ? 1 - eo((LT - (t1 - 1.5)) / 1.5) : 1) * A; if (a <= .003) return;
+// Widest a caption line may be: TikTok's safe area is x 60-960 on 1080, so 840 centred keeps clear of its buttons.
+const MAXW = FMT === 'v' ? 840 : 1680;
+function T(str, y, size, t0, t1, kind = 'h', fadeIn = 1.8) {
+  const p = eo((LT - t0) / fadeIn); const a = p * (t1 ? 1 - eo((LT - (t1 - 1.5)) / 1.5) : 1) * A; if (a <= .003) return;
   const dy = (1 - p) * 16; const lines = str.split('\n');
   const fam = kind === 'h' ? 'Tinos' : 'Inter'; const wt = kind === 's' ? 300 : kind === 'e' ? 500 : 400; const sp = kind === 's' ? .4 : 0;
+  // Shrink the whole caption (all its lines alike) if any line would run past the safe width.
+  const widest = Math.max(...lines.map((ln) => ln.split('*').reduce((w, s, i) => { ctx.font = `${i % 2 ? (kind === 's' ? 400 : 700) : wt} ${size}px ${fam}`; return w + ctx.measureText(s).width; }, 0)));
+  if (widest > MAXW) size = Math.floor(size * MAXW / widest);
   lines.forEach((ln, li) => {
     const segs = ln.split('*'); ctx.save(); ctx.letterSpacing = sp + 'px'; ctx.textAlign = 'left';
     const ws = segs.map((s, i) => { ctx.font = `${i % 2 ? (kind === 's' ? 400 : 700) : wt} ${size}px ${fam}`; return ctx.measureText(s).width; });
@@ -64,12 +69,23 @@ function render(gt) {
   gt = clamp(gt, 0, DUR - .001); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.shadowBlur = 0;
   drawBG(gt);
   const s = V.scenes.find((s) => gt >= s.start && gt < s.start + s.dur) || V.scenes[V.scenes.length - 1];
-  LT = gt - s.start; A = eo(LT / .9) * (s.last ? 1 : eo((s.dur - LT) / .9)) * (s.last ? 1 - eo((LT - (s.dur - 1.5)) / 1.5) : 1);
+  const sf = s.fade || .9; // scene fade; quick beats use a shorter one
+  LT = gt - s.start; A = eo(LT / sf) * (s.last ? 1 : eo((s.dur - LT) / sf)) * (s.last ? 1 - eo((LT - (s.dur - 1.5)) / 1.5) : 1);
   const toBrand = eo((gt - V.endAt) / 1.4), out = s.last ? 1 - eo((LT - (s.dur - 1.5)) / 1.5) : 1;
   ctx.save(); ctx.translate(L.cx, lerp(L.cy, L.end.cy, toBrand)); const sc = lerp(L.sc, L.end.sc, toBrand); ctx.scale(sc, sc);
   ctx.globalAlpha = (1 - toBrand) * out; if (toBrand < 1) V.visual(gt); ctx.globalAlpha = toBrand * out; if (toBrand > 0) vBrand(gt - V.endAt); ctx.restore(); ctx.globalAlpha = 1;
   if (!s.brand) label('MISSION ABUNDANCE', W / 2 + 6, L.brandY, FMT === 'v' ? 26 : 22, GOLD, .85 * eo(gt / 1.5), 12);
-  for (const l of s.lines) { const two = l[0].includes('\n') && FMT === 'v'; const y = l[2] === 1 ? L.y1 : L.y1 + (two ? L.gap + 60 : L.gap); T(FMT === 'v' ? l[0] : l[1], y, L.hs, l[3], l[4], l[5]); }
+  // Lines: [vertical, horizontal, row, t0, t1, kind, opts]. opts: {fade: seconds to fade in, size: {v, h}}.
+  // A scene with stack:true places its lines one under another (multi-line captions push the next down),
+  // starting at s.y?.[v|h] or the usual first row.
+  let sy = s.stack ? ((s.y && s.y[FMT]) || L.y1) : 0;
+  for (const l of s.lines) {
+    const o = l[6] || {}, txt = FMT === 'v' ? l[0] : l[1], kind = l[5] || 'h', size = (o.size && o.size[FMT]) || L.hs;
+    let y;
+    if (s.stack) { y = sy; sy += txt.split('\n').length * size * (kind === 's' ? 1.55 : 1.25) + Math.max(L.gap - L.hs * 1.25, L.hs * .5); }
+    else { const two = l[0].includes('\n') && FMT === 'v'; y = l[2] === 1 ? L.y1 : L.y1 + (two ? L.gap + 60 : L.gap); }
+    T(txt, y, size, l[3], l[4], kind, o.fade || 1.8);
+  }
   if (s.brand) { const E = L.end; T('M I S S I O N', E.mission, E.msz, .6, null, 'e'); T('*ABUNDANCE*', E.abund, E.asz, 1.1, null, 'h'); T('missionabundance.ca', E.url, E.usz, 2.4, null, 'e'); }
   const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .46, W / 2, H / 2, Math.max(W, H) * .68); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.5)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
 }
