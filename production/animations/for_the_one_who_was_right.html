@@ -11,14 +11,14 @@ html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}
 /* "For the one who was right" — script: production/social/for-the-one-who-was-right.json (approved 2026-12-02).
    Two lights press against each other; one shoves the other out ("You won"). The winner sits alone while a ghost
    of the shove replays. Silence: everything freezes. The other light drifts back; both warm to gold and settle
-   into one shared orbit. Narration starts (s): 0.5 3.6 7.8 12.0 18.0 20.8 26.2 (tools/mix_social.sh reads them from the json). */
-const PUSH=5.85, REPLAY_END=13.2, FREEZE=16.0, RETURN=17.8, REL=20.6, FIVE=26.0, END=28.6;
+   into one shared orbit. Narration starts (s): 0.5 3.6 7.8 12.0 18.0 20.8 25.2 (tools/mix_social.sh reads them from the json). */
+const PUSH=5.85, REPLAY_END=13.2, FREEZE=16.0, RETURN=17.8, REL=20.6, FIVE=25.0, END=27.6;
 const _c=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), _eo=x=>1-Math.pow(1-_c(x),3), _eio=x=>{x=_c(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
 // motion time: runs normally, slows to a stop at the silence, holds, then resumes
 const mt=gt=>gt<FREEZE?gt:gt<RETURN?FREEZE+.35*_eo((gt-FREEZE)/.7):FREEZE+.35+(gt-RETURN);
 window.VIDEO={
-  dur:34.6, endAt:END,
-  bg:[[0,'#0f1022','#22192f'],[PUSH,'#0f1022','#22192f'],[PUSH+2,'#080a14','#121726'],[FREEZE,'#06070e','#0e111c'],[RETURN,'#090b17','#171a2c'],[REL+3,'#140f24','#2a1f3d'],[34.6,'#0a0f24','#2a1f3d']],
+  dur:33.6, endAt:END,
+  bg:[[0,'#0f1022','#22192f'],[PUSH,'#0f1022','#22192f'],[PUSH+2,'#080a14','#121726'],[FREEZE,'#06070e','#0e111c'],[RETURN,'#090b17','#171a2c'],[REL+3,'#140f24','#2a1f3d'],[33.6,'#0a0f24','#2a1f3d']],
   dust:(d,gt)=>d.y-gt*d.s*(gt<REL?.45:.45)-Math.max(0,gt-REL)*d.s*.6,
   scenes:[
     {start:0,   dur:3.4,lines:[['For the one\nwho was *right*.','For the one who was *right*.',1,.5,null,'h']]},
@@ -27,9 +27,9 @@ window.VIDEO={
     {start:11.8,dur:4.2,lines:[['It was supposed\nto feel *better*.','It was supposed to feel *better*.',1,.4,null,'h']]},
     {start:16.0,dur:1.8,lines:[]},
     {start:17.8,dur:2.8,lines:[['What if you didn\'t\nhave to *win*?','What if you didn\'t have to *win*?',1,.3,null,'h']]},
-    {start:20.6,dur:5.4,lines:[['Your shoulders drop.','Your shoulders drop.',1,1.6,null,'h'],['You can finally *breathe*.','You can finally *breathe*.',2,3.1,null,'h']]},
-    {start:26.0,dur:2.6,lines:[['*Five minutes* a morning.','*Five minutes* a morning.',1,.3,null,'h']]},
-    {start:28.6,dur:6.0,last:true,brand:true,lines:[]},
+    {start:20.6,dur:4.4,lines:[['Exhale.','Exhale.',1,.3,null,'h'],['Nothing to *prove* today.','Nothing to *prove* today.',2,1.1,null,'h']]},
+    {start:25.0,dur:2.6,lines:[['*Five minutes* a morning.','*Five minutes* a morning.',1,.3,null,'h']]},
+    {start:27.6,dur:6.0,last:true,brand:true,lines:[]},
   ],
   visual(gt){
     const t=mt(gt), push=_eio((gt-PUSH)/.9), rel=_eo((gt-REL)/2.6), warm=_eo((gt-REL-.3)/2.2), back=_eio((gt-RETURN)/2.6);

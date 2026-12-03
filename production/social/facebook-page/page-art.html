@@ -1,0 +1,67 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- Mission Abundance Facebook Page art. Render: node production/social/facebook-page/render.js
+     #profile = 720x720 profile picture (shown as a circle)
+     #cover   = 1640x624 cover (mobile crops to centre x 265-1375; keep everything inside it) -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Tinos:ital,wght@0,400;1,400&display=block" rel="stylesheet">
+<style>
+:root{--night:#0b1024;--gold:#f2c46d;--ink:#ece8dd;--soft:#b3bbd6}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000}
+.art{position:relative;overflow:hidden;background:
+  radial-gradient(60% 75% at 76% 42%,#22306a 0%,rgba(29,39,82,.55) 38%,rgba(11,16,36,0) 72%),
+  linear-gradient(180deg,#0e1530 0%,var(--night) 100%);color:var(--ink);font-family:Inter,system-ui,sans-serif}
+.mark{position:absolute;transform:translate(-50%,-50%)}
+.mark svg{display:block;width:100%;height:100%;overflow:visible}
+
+/* profile */
+#profile{width:720px;height:720px;background:
+  radial-gradient(50% 50% at 50% 50%,#243270 0%,#18224a 45%,var(--night) 80%)}
+#profile .mark{left:360px;top:360px;width:680px;height:680px}
+
+/* cover */
+#cover{width:1640px;height:624px;margin-top:40px}
+#cover .copy{position:absolute;left:300px;top:178px;width:760px}
+.eyebrow{font:700 22px/1 Inter;letter-spacing:.3em;color:var(--gold);text-transform:uppercase}
+h1{font:400 70px/1.12 Tinos,serif;margin-top:28px;letter-spacing:-.005em;white-space:nowrap}
+h1 em{color:var(--gold);font-style:italic;display:block}
+.url{margin-top:36px;font:500 28px/1 Inter;color:var(--soft);letter-spacing:.02em}
+#cover .mark{left:1192px;top:312px;width:330px;height:330px}
+
+/* guide overlay (preview only, never in renders) */
+.guide #cover::after{content:"";position:absolute;left:265px;top:0;width:1110px;height:624px;outline:2px dashed #ff4d7d}
+</style></head>
+<body>
+<template id="star">
+<svg viewBox="-200 -200 400 400" aria-hidden="true">
+  <defs>
+    <radialGradient id="glow" r="50%"><stop offset="0" stop-color="#f2c46d" stop-opacity=".55"/><stop offset=".45" stop-color="#f2c46d" stop-opacity=".14"/><stop offset="1" stop-color="#f2c46d" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="-1" x2="0" y2="1"><stop offset="0" stop-color="#ffe3a3"/><stop offset="1" stop-color="#f2c46d"/></linearGradient>
+  </defs>
+  <circle r="196" fill="none" stroke="#f2c46d" stroke-opacity=".13" stroke-width="1.5"/>
+  <circle r="155" fill="none" stroke="#f2c46d" stroke-opacity=".2" stroke-width="1.5"/>
+  <circle r="114" fill="none" stroke="#f2c46d" stroke-opacity=".3" stroke-width="1.5"/>
+  <circle r="150" fill="url(#glow)"/>
+  <path d="M0 -118 Q9.5 -9.5 118 0 Q9.5 9.5 0 118 Q-9.5 9.5 -118 0 Q-9.5 -9.5 0 -118Z" fill="url(#gold)"/>
+  <circle r="13" fill="#fff4d6"/>
+</svg>
+</template>
+
+<div class="art" id="profile"><div class="mark"></div></div>
+
+<div class="art" id="cover">
+  <div class="copy">
+    <p class="eyebrow">Mission Abundance</p>
+    <h1>Abundance is a practice.<em>Five calm minutes a day.</em></h1>
+    <p class="url">missionabundance.ca</p>
+  </div>
+  <div class="mark"></div>
+</div>
+
+<script>
+const t=document.getElementById('star').innerHTML;
+document.querySelectorAll('.mark').forEach((m,i)=>{m.innerHTML=t.replaceAll('id="glow"','id="glow'+i+'"').replaceAll('url(#glow)','url(#glow'+i+')').replaceAll('id="gold"','id="gold'+i+'"').replaceAll('url(#gold)','url(#gold'+i+')');});
+if(location.hash==='#guide')document.body.classList.add('guide');
+</script>
+</body></html>
