@@ -1,22 +1,26 @@
 {
   "title": "A minute of gratitude",
-  "approved": "2026-12-03 (Kennon: a short gratitude meditation for social, 1-2 minutes; no teaching, no pitch, no expectations; brief intro, visual countdown, then a solid minute of effusive gratitude. Script by Claude, for his review)",
+  "approved": "2026-12-03 (Kennon: a short gratitude meditation for social, 1-2 minutes; no teaching, no pitch, no expectations; brief intro, visual countdown, then a solid minute of effusive gratitude. Script by Claude, for his review) | 2026-12-03 rewrite: first person, repeat-after-me with a pause for the viewer to say each line out loud (Kennon: we don't say it on their behalf; we give them the phrase)",
   "speed": 0.9,
   "lines": [
     "This is one minute of gratitude.",
     "Nothing to learn. Nothing to fix. Just you, and a breath.",
     "Get comfortable, wherever you are. Let your shoulders soften.",
+    "I'll say a few words. You say them back, out loud.",
     "We'll begin in three breaths.",
-    "Thank you for this breath. And this one.",
+    "Repeat after me.",
+    "Thank you for this breath.",
     "Thank you for this day, whatever it holds.",
-    "Thank you for this body that carried you here. For your heart, that has never once stopped.",
-    "Thank you for the people who love you. Picture one of them now. See them smile.",
-    "Thank you for the ones who taught you, even the hard way.",
-    "Thank you for the roof above you. The water you drank. The food you'll eat today.",
-    "Thank you for every small thing that went right, without you ever having to ask.",
-    "Thank you for what you have, right now, exactly as it is.",
-    "Let it fill you up. Let it spill over.",
+    "Thank you for my body, that carried me here.",
+    "Thank you for my heart. It has never once stopped.",
+    "Now picture someone who loves you. See them smile.",
+    "Thank you for the people who love me.",
+    "Thank you for the roof above me, and the food on my table.",
+    "Thank you for every small thing that went right.",
+    "Thank you for what I have, right now, exactly as it is.",
+    "My cup is full. It's running over.",
     "There is so much here. There always was.",
+    "Say it with me.",
     "Thank you.",
     "Thank you.",
     "Thank you.",
@@ -27,151 +31,223 @@
     0.8,
     4,
     9,
-    14,
-    33,
-    38.2,
-    43.5,
-    51.8,
-    59.3,
-    65.5,
-    73.2,
-    80.9,
-    87.5,
-    92.9,
-    98.4,
-    100.6,
-    102.8,
-    106.4,
-    110.6
+    13.8,
+    18.6,
+    37.2,
+    39.44,
+    44.13,
+    51.04,
+    58.37,
+    66.52,
+    71.71,
+    77.34,
+    86.35,
+    93.64,
+    102.99,
+    109.48,
+    116.6,
+    118.68,
+    121.28,
+    123.88,
+    128.08,
+    132.05
   ],
   "music": {
-    "dur": 120,
+    "dur": 142,
     "cut": 0,
     "quiet_end": 0.5,
-    "release": 32.6,
-    "end": 113.8,
+    "release": 37,
+    "end": 132,
     "think": [
       0.5,
-      32.6
+      37
     ],
     "chimes": [
       [
-        17,
+        21.6,
         74
       ],
       [
-        22,
+        26.6,
         74
       ],
       [
-        27,
+        31.6,
         74
       ],
       [
-        34.5,
+        41.71,
         81
       ],
       [
-        39.7,
+        42.82,
         83
       ],
       [
-        45,
+        47.51,
         86
       ],
       [
-        48.06,
+        49.23,
         88
       ],
       [
-        53.3,
+        54.63,
         90
       ],
       [
-        55.54,
+        56.47,
         93
       ],
       [
-        57.01,
+        62.37,
         81
       ],
       [
-        60.8,
+        64.44,
         83
       ],
       [
-        67,
+        74.45,
         86
       ],
       [
-        69,
+        75.82,
         88
       ],
       [
-        70.57,
+        81.77,
         90
       ],
       [
-        74.7,
+        84.07,
         93
       ],
       [
-        82.4,
+        89.92,
         81
       ],
       [
-        89,
+        91.75,
         83
       ],
       [
-        90.48,
+        98.24,
         86
       ],
       [
-        94.4,
+        100.64,
         88
       ],
       [
-        95.94,
+        106.16,
         90
       ],
       [
-        89.3,
+        107.77,
+        93
+      ],
+      [
+        112.96,
         81
       ],
       [
-        89.58,
+        114.74,
+        83
+      ],
+      [
+        106,
+        81
+      ],
+      [
+        106.28,
         86
       ],
       [
-        89.86,
+        106.56,
         90
       ],
       [
-        90.14,
+        106.84,
         81
       ],
       [
-        90.42,
+        107.12,
         98
       ],
       [
-        90.7,
+        107.4,
         102
       ],
       [
-        98.5,
+        118.8,
         74
       ],
       [
-        100.7,
+        121.4,
         78
       ],
       [
-        102.9,
+        124,
         81
       ]
     ]
   },
-  "release": null
+  "release": null,
+  "repeat": [
+    7,
+    8,
+    9,
+    10,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+  ],
+  "turns": {
+    "7": [
+      41.21,
+      2.57
+    ],
+    "8": [
+      47.01,
+      3.68
+    ],
+    "9": [
+      54.13,
+      3.89
+    ],
+    "10": [
+      61.87,
+      4.3
+    ],
+    "12": [
+      73.95,
+      3.04
+    ],
+    "13": [
+      81.27,
+      4.73
+    ],
+    "14": [
+      89.42,
+      3.87
+    ],
+    "15": [
+      97.74,
+      4.9
+    ],
+    "16": [
+      105.66,
+      3.47
+    ],
+    "17": [
+      112.46,
+      3.79
+    ]
+  },
+  "cd": 21.6,
+  "dur": 142
 }
