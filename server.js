@@ -16,6 +16,8 @@ const pricing = require('./lib/pricing');
 const daily = require('./lib/daily');
 const dailyViews = require('./lib/dailyViews');
 const dailyEmail = require('./lib/dailyEmail');
+const traffic = require('./lib/traffic');
+const adminViews = require('./lib/adminViews');
 const { parseCookies, headers, sameOrigin, rateLimit } = require('./lib/security');
 
 const stripe = require('./lib/stripe');
@@ -95,6 +97,8 @@ if (!config.PROD) app.use((req, res, next) => {
   next();
 });
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '7d', index: false }));
+// Visits and where they came from (public pages only; never members' pages). See lib/traffic.js.
+app.use(traffic.track);
 
 // The access email (C1), sent once, for purchases that open the lessons.
 async function sendAccessEmail(user, purchase) {
@@ -143,6 +147,23 @@ app.post('/daily/resume', (req, res) => {
   res.send(stopPage(req.body.token, false));
 });
 
+// ---------- Private traffic page ----------
+// Browser password prompt (HTTP Basic, any username). Without ADMIN_PASSWORD set, the page doesn't exist.
+const adminLimit = rateLimit({ windowMs: 15 * 60e3, max: 30 });
+const sha = (s) => crypto.createHash('sha256').update(String(s)).digest();
+function requireAdmin(req, res, next) {
+  if (!config.ADMIN_PASSWORD) return res.status(404).send(views.notFound(req.user));
+  res.set({ 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow' });
+  const m = String(req.headers.authorization || '').match(/^Basic\s+(.+)$/i);
+  const pass = m ? Buffer.from(m[1], 'base64').toString('utf8').replace(/^[^:]*:/, '') : '';
+  if (m && crypto.timingSafeEqual(sha(pass), sha(config.ADMIN_PASSWORD))) return next();
+  res.set('WWW-Authenticate', 'Basic realm="Mission Abundance admin", charset="UTF-8"').status(401).send('Password required.');
+}
+app.get('/admin/traffic', adminLimit, requireAdmin, (req, res) => {
+  const days = [1, 7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 7;
+  res.send(adminViews.trafficPage(traffic.report(days)));
+});
+
 // ---------- Checkout ----------
 app.post('/checkout', async (req, res, next) => {
   try {
@@ -153,7 +174,7 @@ app.post('/checkout', async (req, res, next) => {
       success_url: `${config.SITE_URL}/welcome?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${config.SITE_URL}/?canceled=1`,
       allow_promotion_codes: true,
-      metadata: { course_id: billing.COURSE_ID },
+      metadata: { course_id: billing.COURSE_ID, src: traffic.sourceOf(req) },
       integration_identifier: 'mission-abundance-checkout-qmvtxkra', // groups these checkouts in Stripe's Dashboard
     };
     let params;
@@ -193,6 +214,7 @@ app.post('/checkout', async (req, res, next) => {
     }
     if (config.STRIPE_REQUIRE_TOS) params.consent_collection = { terms_of_service: 'required' };
     const cs = await stripe.checkout.sessions.create(params);
+    traffic.recordCheckout(cs.id, traffic.sourceOf(req));
     res.redirect(303, cs.url);
   } catch (err) { next(err); }
 });
@@ -452,7 +474,7 @@ async function runDrip() {
     }
   }
 }
-setInterval(() => { auth.cleanup(); runDrip().catch((e) => console.error('[drip]', e)); }, 60 * 60e3).unref();
+setInterval(() => { auth.cleanup(); traffic.cleanup(); runDrip().catch((e) => console.error('[drip]', e)); }, 60 * 60e3).unref();
 // The Daily Mission's morning emails and renewal reminders: checked every 10 minutes.
 // (On Render's free plan the server sleeps when idle and these stop; the paid compute plan keeps it awake.)
 const runDailyEmails = () => {

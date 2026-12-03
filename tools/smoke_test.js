@@ -461,6 +461,56 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     ok(c8.subject.startsWith('Your Daily Mission renews on') && c8.text.includes('/account') && c8.text.includes('$9 CAD'), 'C8 says when, how much, and where to cancel');
   }
 
+  log('Traffic and sources');
+  {
+    const traffic = require('../lib/traffic');
+    const BROWSER = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile Safari/604.1';
+    const visit = (p, h = {}) => fetch(base + p, { redirect: 'manual', headers: { 'user-agent': BROWSER, ...h } });
+    const settle = () => new Promise((res) => setTimeout(res, 30)); // rows are written when the response finishes
+    const last = () => db.prepare('SELECT * FROM visits ORDER BY id DESC LIMIT 1').get();
+    const count = () => db.prepare('SELECT COUNT(*) n FROM visits').get().n;
+    r = await visit('/?src=ig'); await settle();
+    ok(last().source === 'instagram' && last().path === '/' && /ma_src=instagram/.test(r.headers.get('set-cookie') || ''), 'a tagged link (?src=ig) counts as Instagram and remembers it');
+    r = await visit('/terms', { referer: `${base}/`, cookie: 'ma_src=instagram' }); await settle();
+    ok(last().source === 'instagram' && last().path === '/terms', 'clicks between our own pages keep the source that brought the visitor');
+    for (const [ref, want] of [['https://m.youtube.com/watch?v=x', 'youtube'], ['https://l.facebook.com/l.php?u=x', 'facebook'], ['https://www.tiktok.com/', 'tiktok'],
+      ['android-app://com.google.android.gm/', 'email'], ['https://www.google.ca/', 'search'], ['https://chatgpt.com/', 'ai']]) {
+      await visit('/', { referer: ref }); await settle(); ok(last().source === want, `referrer ${ref} counts as ${want}`);
+    }
+    await visit('/', { referer: 'https://someblog.example/post' }); await settle();
+    ok(last().source === 'other' && last().referrer === 'someblog.example', 'other sites are kept by name');
+    await visit('/'); await settle(); ok(last().source === 'direct', 'no referrer and no cookie counts as direct');
+    let before = count();
+    await visit('/', { 'user-agent': 'facebookexternalhit/1.1' }); await visit('/nope?src=tt'); await visit('/app/today'); await visit('/healthz'); await settle();
+    ok(count() === before, 'link-preview bots, missing pages and members\' pages are not counted');
+    ok(!db.prepare('PRAGMA table_info(visits)').all().some((c) => /ip|agent/.test(c.name)), 'no IP address or browser string is stored');
+
+    db.prepare("DELETE FROM checkouts WHERE session_id = 'cs_test_fake'").run(); // the stand-in reuses one id; real ids are unique
+    config.DEV_FAKE_CHECKOUT = false;
+    r = await fetch(`${base}/checkout`, { method: 'POST', redirect: 'manual', headers: { 'user-agent': BROWSER, cookie: 'ma_src=tiktok', 'content-type': 'application/x-www-form-urlencoded' }, body: '' });
+    config.DEV_FAKE_CHECKOUT = true;
+    const co = db.prepare("SELECT * FROM checkouts WHERE session_id = 'cs_test_fake'").get();
+    ok(r.status === 303 && fake.created.at(-1).metadata.src === 'tiktok' && co?.source === 'tiktok', 'checkout records the source (and tags the Stripe session)');
+    db.prepare("UPDATE checkouts SET session_id = 'cs_test_traffic' WHERE session_id = 'cs_test_fake'").run();
+    db.prepare("INSERT INTO purchases (user_id, stripe_session_id, amount, currency, status, kind, created_at) VALUES (?, 'cs_test_traffic', 1900, 'cad', 'paid', 'first', ?)")
+      .run(userBy('ada@example.com').id, Date.now());
+    const rep = traffic.report(7);
+    const tt = rep.bySource.find((s) => s.source === 'tiktok'), ig = rep.bySource.find((s) => s.source === 'instagram');
+    ok(tt?.paid === 1 && tt.checkouts === 1 && tt.revenue.CAD === 1900 && ig?.visitors >= 1, 'the report credits the sale to TikTok');
+
+    r = await visit('/admin/traffic'); ok(r.status === 404, 'traffic page does not exist without ADMIN_PASSWORD');
+    config.ADMIN_PASSWORD = 'test-admin-pw';
+    const basic = (pw) => ({ authorization: `Basic ${Buffer.from(`kennon:${pw}`).toString('base64')}` });
+    r = await visit('/admin/traffic'); ok(r.status === 401 && /Basic/.test(r.headers.get('www-authenticate') || ''), 'traffic page asks for a password');
+    r = await visit('/admin/traffic', basic('wrong')); ok(r.status === 401, 'wrong password refused');
+    before = count();
+    r = await visit('/admin/traffic?days=30', basic('test-admin-pw')); html = await r.text(); await settle();
+    ok(r.status === 200 && html.includes('Where visitors came from') && html.includes('TikTok') && html.includes('$19 CAD') && r.headers.get('cache-control').includes('no-store'), 'traffic page shows sources and sales');
+    ok(count() === before, 'viewing the traffic page is not counted as a visit');
+    config.ADMIN_PASSWORD = '';
+    r = await visit('/terms'); ok((await r.text()).includes('Visit counts:'), 'terms explain the visit counts');
+  }
+
   log('Opening soon (SALES_OPEN off)');
   config.SALES_OPEN = false; cookie = '';
   r = await req('/'); const soon = await r.text();

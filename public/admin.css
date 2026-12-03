@@ -1,0 +1,34 @@
+/* Private admin pages (traffic). Brand night ground, cream ink, gold accent. */
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0b1024;color:#ece8dd;font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:1040px;margin:0 auto;padding:28px max(4vw,16px) 64px}
+h1{font:400 40px/1.1 Georgia,serif;margin:4px 0 14px}
+h2{font:400 24px/1.2 Georgia,serif;color:#f2c46d;margin:0 0 12px}
+.eyebrow{margin:0;font:700 12px/1 system-ui;letter-spacing:.25em;text-transform:uppercase;color:#f2c46d}
+.muted{color:#8f98bb}
+.small{font-size:14px}
+.note{background:#3a2c0e;border:1px solid #8a6a1e;border-radius:10px;padding:10px 14px;color:#f2dca8}
+section{margin-top:34px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.tabs a{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border:1px solid #28325e;border-radius:999px;color:#c9cfe4;text-decoration:none}
+.tabs a[aria-current="page"]{border-color:#f2c46d;color:#f2c46d}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tiles div{background:#121a3a;border:1px solid #28325e;border-radius:12px;padding:16px}
+.tiles .big{display:block;font:400 38px/1.1 Georgia,serif;color:#ece8dd}
+.tiles span:last-child{color:#8f98bb;font-size:14px}
+.chart{display:block;width:100%;height:auto;background:#121a3a;border:1px solid #28325e;border-radius:12px;padding:8px}
+.chart .grid{stroke:#28325e;stroke-width:1}
+.chart .tick{fill:#8f98bb;font:12px system-ui}
+.chart .bar{fill:#f2c46d}
+.chart .hit{fill:transparent}
+.chart g:hover .bar{fill:#ffe3a3}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;border-bottom:1px solid #28325e;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{color:#8f98bb;font-weight:600;font-size:14px}
+tbody th{font-weight:500}
+code{color:#f2c46d}
+.two{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
