@@ -1,0 +1,89 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- Mission Abundance YouTube art, same system as the Facebook/Instagram art (night ground, gold star, Tinos + Inter).
+     #banner      2560x1440 channel banner. Every device shows the centre 1546x423 (x 507-2053, y 508-931); keep all text there.
+     #thumb-weight 1280x720 thumbnail for "The Weight" (horizontal video)
+     #watermark   150x150 transparent star, shown in the corner of every video (render: node render.js watermark)
+     Render: node production/social/youtube/render.js -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Tinos:ital,wght@0,400;0,700;1,400&display=block" rel="stylesheet">
+<style>
+:root{--night:#0b1024;--gold:#f2c46d;--ink:#ece8dd;--soft:#b3bbd6}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000}
+body{display:flex;flex-direction:column;gap:40px;padding:40px}
+.art{position:relative;overflow:hidden;color:var(--ink);font-family:Inter,system-ui,sans-serif}
+.mark{position:absolute;transform:translate(-50%,-50%)}
+.mark svg{display:block;width:100%;height:100%;overflow:visible}
+.eyebrow{font:700 24px/1 Inter;letter-spacing:.3em;color:var(--gold);text-transform:uppercase}
+
+/* banner */
+#banner{width:2560px;height:1440px;background:
+  radial-gradient(22% 30% at 69% 50%,#22306a 0%,rgba(29,39,82,.55) 40%,rgba(11,16,36,0) 75%),
+  linear-gradient(180deg,#0e1530 0%,var(--night) 100%)}
+#banner .copy{position:absolute;left:560px;top:548px;width:1120px}
+#banner h1{font:400 70px/1.12 Tinos,serif;margin-top:26px;letter-spacing:-.005em;white-space:nowrap}
+#banner h1 em{color:var(--gold);font-style:italic;display:block}
+#banner .url{margin-top:30px;font:500 30px/1 Inter;color:var(--soft);letter-spacing:.02em}
+#banner .mark{left:1876px;top:720px;width:340px;height:340px}
+
+/* thumbnail */
+#thumb-weight{width:1280px;height:720px;background:
+  radial-gradient(45% 60% at 74% 50%,#26357a 0%,rgba(29,39,82,.6) 40%,rgba(11,16,36,0) 75%),
+  linear-gradient(180deg,#0e1530 0%,var(--night) 100%)}
+#thumb-weight .copy{position:absolute;left:84px;top:150px;width:760px}
+#thumb-weight h1{font:400 132px/1.02 Tinos,serif;letter-spacing:-.01em}
+#thumb-weight h1 em{color:var(--gold);font-style:italic}
+#thumb-weight .eyebrow{margin-top:44px;font-size:26px}
+#thumb-weight .mark{left:1010px;top:360px;width:460px;height:460px}
+
+/* watermark: transparent, star only, no rings so it stays crisp at 150px */
+#watermark{width:150px;height:150px;background:transparent}
+#watermark .mark{left:75px;top:75px;width:240px;height:240px}
+#watermark .mark svg circle[fill="none"]{display:none}
+
+/* guide overlay (preview only, never in renders) */
+.guide #banner::after{content:"";position:absolute;left:507px;top:508px;width:1546px;height:423px;outline:3px dashed #ff4d7d}
+.guide #thumb-weight::after{content:"";position:absolute;right:0;bottom:0;width:190px;height:64px;outline:3px dashed #ff4d7d}
+</style></head>
+<body>
+<template id="star">
+<svg viewBox="-200 -200 400 400" aria-hidden="true">
+  <defs>
+    <radialGradient id="glow" r="50%"><stop offset="0" stop-color="#f2c46d" stop-opacity=".55"/><stop offset=".45" stop-color="#f2c46d" stop-opacity=".14"/><stop offset="1" stop-color="#f2c46d" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="-1" x2="0" y2="1"><stop offset="0" stop-color="#ffe3a3"/><stop offset="1" stop-color="#f2c46d"/></linearGradient>
+  </defs>
+  <circle r="196" fill="none" stroke="#f2c46d" stroke-opacity=".13" stroke-width="1.5"/>
+  <circle r="155" fill="none" stroke="#f2c46d" stroke-opacity=".2" stroke-width="1.5"/>
+  <circle r="114" fill="none" stroke="#f2c46d" stroke-opacity=".3" stroke-width="1.5"/>
+  <circle r="150" fill="url(#glow)"/>
+  <path d="M0 -118 Q9.5 -9.5 118 0 Q9.5 9.5 0 118 Q-9.5 9.5 -118 0 Q-9.5 -9.5 0 -118Z" fill="url(#gold)"/>
+  <circle r="13" fill="#fff4d6"/>
+</svg>
+</template>
+
+<div class="art" id="banner">
+  <div class="copy">
+    <p class="eyebrow">Mission Abundance</p>
+    <h1>The harder you push, the harder it gets.<em>Five calm minutes a morning.</em></h1>
+    <p class="url">missionabundance.ca</p>
+  </div>
+  <div class="mark"></div>
+</div>
+
+<div class="art" id="thumb-weight">
+  <div class="copy">
+    <h1>You know<br>the <em>feeling.</em></h1>
+    <p class="eyebrow">Mission Abundance</p>
+  </div>
+  <div class="mark"></div>
+</div>
+
+<div class="art" id="watermark"><div class="mark"></div></div>
+
+<script>
+const t=document.getElementById('star').innerHTML;
+document.querySelectorAll('.mark').forEach((m,i)=>{m.innerHTML=t.replaceAll('id="glow"','id="glow'+i+'"').replaceAll('url(#glow)','url(#glow'+i+')').replaceAll('id="gold"','id="gold'+i+'"').replaceAll('url(#gold)','url(#gold'+i+')')});
+if(location.hash==='#guide')document.body.classList.add('guide');
+</script>
+</body></html>
