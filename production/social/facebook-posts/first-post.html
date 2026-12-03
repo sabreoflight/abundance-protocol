@@ -1,0 +1,45 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- Mission Abundance: first Facebook post image, 1080x1350 (4:5 feed portrait). Same system as the Page art
+     (production/social/facebook-page/page-art.html): night ground, gold star mark, Tinos + Inter.
+     Render: node production/social/facebook-posts/render.js -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Tinos:ital,wght@0,400;1,400&display=block" rel="stylesheet">
+<style>
+:root{--night:#0b1024;--gold:#f2c46d;--ink:#ece8dd;--soft:#b3bbd6}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000}
+#post{position:relative;width:1080px;height:1350px;overflow:hidden;color:var(--ink);font-family:Inter,system-ui,sans-serif;background:
+  radial-gradient(55% 40% at 50% 27%,#22306a 0%,rgba(29,39,82,.5) 45%,rgba(11,16,36,0) 75%),
+  linear-gradient(180deg,#0e1530 0%,var(--night) 100%)}
+.mark{position:absolute;left:540px;top:352px;width:400px;height:400px;transform:translate(-50%,-50%)}
+.mark svg{display:block;width:100%;height:100%;overflow:visible}
+.copy{position:absolute;left:0;right:0;top:622px;text-align:center}
+.eyebrow{font:700 24px/1 Inter;letter-spacing:.3em;color:var(--gold);text-transform:uppercase}
+h1{font:400 88px/1.12 Tinos,serif;margin-top:40px;letter-spacing:-.005em}
+h1 em{color:var(--gold);font-style:italic;display:block;margin-top:30px;font-size:74px}
+.url{position:absolute;left:0;right:0;top:1186px;text-align:center;font:500 32px/1 Inter;color:var(--soft);letter-spacing:.02em}
+.guide #post::after{content:"";position:absolute;left:65px;top:270px;width:950px;height:980px;outline:2px dashed #ff4d7d}
+</style></head>
+<body>
+<div id="post">
+  <div class="mark"><svg viewBox="-200 -200 400 400" aria-hidden="true">
+    <defs>
+      <radialGradient id="glow" r="50%"><stop offset="0" stop-color="#f2c46d" stop-opacity=".55"/><stop offset=".45" stop-color="#f2c46d" stop-opacity=".14"/><stop offset="1" stop-color="#f2c46d" stop-opacity="0"/></radialGradient>
+      <linearGradient id="gold" x1="0" y1="-1" x2="0" y2="1"><stop offset="0" stop-color="#ffe3a3"/><stop offset="1" stop-color="#f2c46d"/></linearGradient>
+    </defs>
+    <circle r="196" fill="none" stroke="#f2c46d" stroke-opacity=".13" stroke-width="1.5"/>
+    <circle r="155" fill="none" stroke="#f2c46d" stroke-opacity=".2" stroke-width="1.5"/>
+    <circle r="114" fill="none" stroke="#f2c46d" stroke-opacity=".3" stroke-width="1.5"/>
+    <circle r="150" fill="url(#glow)"/>
+    <path d="M0 -118 Q9.5 -9.5 118 0 Q9.5 9.5 0 118 Q-9.5 9.5 -118 0 Q-9.5 -9.5 0 -118Z" fill="url(#gold)"/>
+    <circle r="13" fill="#fff4d6"/>
+  </svg></div>
+  <div class="copy">
+    <p class="eyebrow">Mission Abundance</p>
+    <h1>The harder you push,<br>the harder it gets.<em>What if it isn’t more effort?</em></h1>
+  </div>
+  <p class="url">missionabundance.ca</p>
+</div>
+<script>if(location.hash==='#guide')document.body.classList.add('guide');</script>
+</body></html>
