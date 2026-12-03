@@ -1,5 +1,13 @@
 // Small enhancements: discourage saving protected videos, confirm matching passwords,
 // and show a slim buy bar on phones once the hero's button has scrolled away.
+// After a tagged visit (missionabundance.ca/ig lands on /?src=ig), the server has already counted
+// the source, so tidy the address bar back to the plain page.
+if (/[?&](src|utm_[a-z]+)=/.test(location.search)) {
+  const u = new URL(location.href);
+  for (const k of [...u.searchParams.keys()]) if (k === 'src' || k.startsWith('utm_')) u.searchParams.delete(k);
+  history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('video[data-protect]').forEach((v) => {
     v.addEventListener('contextmenu', (e) => e.preventDefault());

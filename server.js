@@ -98,6 +98,7 @@ if (!config.PROD) app.use((req, res, next) => {
 });
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '7d', index: false }));
 // Visits and where they came from (public pages only; never members' pages). See lib/traffic.js.
+app.use(traffic.shortLink); // missionabundance.ca/ig, /tt, /yt, /fb … → /?src=…
 app.use(traffic.track);
 
 // The access email (C1), sent once, for purchases that open the lessons.

@@ -471,6 +471,11 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     const count = () => db.prepare('SELECT COUNT(*) n FROM visits').get().n;
     r = await visit('/?src=ig'); await settle();
     ok(last().source === 'instagram' && last().path === '/' && /ma_src=instagram/.test(r.headers.get('set-cookie') || ''), 'a tagged link (?src=ig) counts as Instagram and remembers it');
+    let n0 = count();
+    r = await visit('/tt'); await settle();
+    ok(r.status === 302 && r.headers.get('location') === '/?src=tt' && count() === n0, 'short link /tt redirects to /?src=tt (and the hop itself is not counted)');
+    r = await visit('/YT/'); ok(r.headers.get('location') === '/?src=yt', 'short links ignore case and a trailing slash');
+    r = await visit('/?src=tt'); await settle(); ok(last().source === 'tiktok', 'and the landing counts as TikTok');
     r = await visit('/terms', { referer: `${base}/`, cookie: 'ma_src=instagram' }); await settle();
     ok(last().source === 'instagram' && last().path === '/terms', 'clicks between our own pages keep the source that brought the visitor');
     for (const [ref, want] of [['https://m.youtube.com/watch?v=x', 'youtube'], ['https://l.facebook.com/l.php?u=x', 'facebook'], ['https://www.tiktok.com/', 'tiktok'],
