@@ -1,0 +1,105 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- Mission Abundance Instagram art, same system as the Facebook Page art (night ground, gold star, Tinos + Inter).
+     #s1..#s6   first post carousel, 1080x1440 (3:4, the shape the profile grid shows)
+     #rc-weight, #rc-right  Reel covers, 1080x1920; the grid shows only the middle 3:4 (y 240-1680), so titles stay there
+     Render: node production/social/instagram/render.js -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Tinos:ital,wght@0,400;0,700;1,400&display=block" rel="stylesheet">
+<style>
+:root{--night:#0b1024;--gold:#f2c46d;--ink:#ece8dd;--soft:#b3bbd6}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000}
+body{display:flex;flex-wrap:wrap;gap:40px;padding:40px}
+.art{position:relative;overflow:hidden;color:var(--ink);font-family:Inter,system-ui,sans-serif;background:
+  radial-gradient(60% 42% at 50% 30%,#22306a 0%,rgba(29,39,82,.5) 45%,rgba(11,16,36,0) 75%),
+  linear-gradient(180deg,#0e1530 0%,var(--night) 100%)}
+.slide{width:1080px;height:1440px}
+.cover{width:1080px;height:1920px}
+.mark{position:absolute;left:50%;transform:translate(-50%,-50%)}
+.mark svg{display:block;width:100%;height:100%;overflow:visible}
+.eyebrow{position:absolute;left:0;right:0;text-align:center;font:700 24px/1 Inter;letter-spacing:.3em;color:var(--gold);text-transform:uppercase}
+.big{position:absolute;left:70px;right:70px;text-align:center;font:400 94px/1.16 Tinos,serif;letter-spacing:-.005em}
+.big em{color:var(--gold);font-style:italic}
+.small{position:absolute;left:0;right:0;text-align:center;font:500 30px/1.4 Inter;color:var(--soft)}
+.count{position:absolute;right:64px;top:64px;font:600 22px/1 Inter;color:rgba(179,187,214,.6);letter-spacing:.1em}
+.list{position:absolute;left:110px;right:110px;font:400 46px/1.3 Inter;color:var(--ink)}
+.list p{padding:20px 0 20px 48px;position:relative;border-top:1px solid rgba(242,196,109,.25)}
+.list p:last-child{border-bottom:1px solid rgba(242,196,109,.25)}
+.list p::before{content:"";position:absolute;left:0;top:38px;width:22px;height:22px;background:var(--gold);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
+.price{position:absolute;left:0;right:0;text-align:center;font:400 66px/1.2 Tinos,serif}
+.price em{color:var(--gold);font-style:normal}
+.guide .cover::after{content:"";position:absolute;left:0;top:240px;width:1080px;height:1440px;outline:3px dashed #ff4d7d}
+</style></head>
+<body>
+<template id="star">
+<svg viewBox="-200 -200 400 400" aria-hidden="true">
+  <defs>
+    <radialGradient id="glow" r="50%"><stop offset="0" stop-color="#f2c46d" stop-opacity=".55"/><stop offset=".45" stop-color="#f2c46d" stop-opacity=".14"/><stop offset="1" stop-color="#f2c46d" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="-1" x2="0" y2="1"><stop offset="0" stop-color="#ffe3a3"/><stop offset="1" stop-color="#f2c46d"/></linearGradient>
+  </defs>
+  <circle r="196" fill="none" stroke="#f2c46d" stroke-opacity=".13" stroke-width="1.5"/>
+  <circle r="155" fill="none" stroke="#f2c46d" stroke-opacity=".2" stroke-width="1.5"/>
+  <circle r="114" fill="none" stroke="#f2c46d" stroke-opacity=".3" stroke-width="1.5"/>
+  <circle r="150" fill="url(#glow)"/>
+  <path d="M0 -118 Q9.5 -9.5 118 0 Q9.5 9.5 0 118 Q-9.5 9.5 -118 0 Q-9.5 -9.5 0 -118Z" fill="url(#gold)"/>
+  <circle r="13" fill="#fff4d6"/>
+</svg>
+</template>
+
+<!-- carousel -->
+<div class="art slide" id="s1">
+  <div class="mark" style="top:330px;width:360px;height:360px"></div>
+  <p class="eyebrow" style="top:590px">Mission Abundance</p>
+  <p class="big" style="top:680px;font-size:92px">The harder you push,<br>the harder it gets.</p>
+  <p class="small" style="top:1250px;font-size:36px">swipe&nbsp;&nbsp;→</p>
+</div>
+<div class="art slide" id="s2">
+  <span class="count">2 / 6</span>
+  <p class="big" style="top:500px">That grinding feeling<br>that you’re falling<br><em>behind.</em></p>
+</div>
+<div class="art slide" id="s3">
+  <span class="count">3 / 6</span>
+  <p class="big" style="top:500px">That everyone else<br>figured something out,<br>and <em>nobody told you.</em></p>
+</div>
+<div class="art slide" id="s4">
+  <span class="count">4 / 6</span>
+  <p class="big" style="top:440px">The people you love<br>are counting on you.<br>So you push harder.<br><em>It only gets harder.</em></p>
+</div>
+<div class="art slide" id="s5">
+  <span class="count">5 / 6</span>
+  <div class="mark" style="top:420px;width:300px;height:300px"></div>
+  <p class="big" style="top:660px;font-size:96px">What if it isn’t<br><em>more effort?</em></p>
+</div>
+<div class="art slide" id="s6">
+  <span class="count">6 / 6</span>
+  <p class="eyebrow" style="top:190px">Mission Abundance</p>
+  <p class="big" style="top:260px;font-size:96px">Five minutes<br>a morning.</p>
+  <div class="list" style="top:560px">
+    <p>Eight short lessons, yours for life</p>
+    <p>A new mission waiting every morning</p>
+    <p>A private place to write</p>
+  </div>
+  <p class="price" style="top:1010px"><em>$19</em> to begin, then $9 a year</p>
+  <p class="small" style="top:1110px;font-size:36px">7-day refund, no questions asked</p>
+  <p class="small" style="top:1245px;color:var(--gold);font-weight:600;font-size:40px">missionabundance.ca · link in bio</p>
+</div>
+
+<!-- Reel covers -->
+<div class="art cover" id="rc-weight">
+  <div class="mark" style="top:640px;width:380px;height:380px"></div>
+  <p class="eyebrow" style="top:930px">Mission Abundance</p>
+  <p class="big" style="top:1010px;font-size:104px">You know<br>the <em>feeling.</em></p>
+</div>
+<div class="art cover" id="rc-right">
+  <div class="mark" style="top:640px;width:380px;height:380px"></div>
+  <p class="eyebrow" style="top:930px">Mission Abundance</p>
+  <p class="big" style="top:1010px;font-size:100px">For the one<br>who was <em>right.</em></p>
+</div>
+
+<script>
+const t=document.getElementById('star').innerHTML;
+document.querySelectorAll('.mark').forEach((m,i)=>{m.innerHTML=t.replaceAll('id="glow"','id="glow'+i+'"').replaceAll('url(#glow)','url(#glow'+i+')').replaceAll('id="gold"','id="gold'+i+'"').replaceAll('url(#gold)','url(#gold'+i+')')});
+if(location.hash==='#guide')document.body.classList.add('guide');
+</script>
+</body></html>
