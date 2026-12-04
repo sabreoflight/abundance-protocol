@@ -431,6 +431,7 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     const m = outbox[0];
     ok(m.subject === 'Your Thursday mission is ready' && m.text.includes(daily.THEMES.work.headline) && m.html.includes("Open today's mission"), 'subject names the weekday; body names the theme');
     ok(!/Quote [a-z]+-\d+|Mission [a-z]+-\d+|Reflection|SECRET-JOURNAL-TEXT/.test(m.text + m.html), 'never the quote, the mission or the journal');
+    ok(!/undefined|NaN/.test(m.text + m.html) && /star/.test(m.text), 'the star line has a real count (was "undefined stars")');
     const tok = daily.getPrefs(E1().id).stop_token;
     ok(m.headers['List-Unsubscribe'].includes(`/daily/stop?token=${tok}`) && m.headers['List-Unsubscribe-Post'] === 'List-Unsubscribe=One-Click' && m.text.includes(`/daily/stop?token=${tok}`), 'every email has a one-click stop link and List-Unsubscribe headers');
     await run(T(2026, 12, 6, 4)); // Dec 5: 23:00 Toronto, 20:00 Vancouver: both 13+ hours after send time
