@@ -195,3 +195,74 @@ input[readonly]{color:var(--soft)}
   body{padding-bottom:64px}
 }
 @media (max-width:520px){.lcards{grid-template-columns:1fr}}
+
+/* ---- v2 sales page: "Abundance is a daily practice" (Dec 2026) ---- */
+.p-day-in-the-life{background-image:url(posters/day-in-the-life.jpg)}
+.btn.pill{border-radius:999px;padding:17px 32px;font-size:17px}.btn.wide{display:block;text-align:center;width:100%;margin-top:22px}
+.glyph.sm{width:14px;height:14px}
+.s2-hero{padding-block:72px 110px}
+.s2-hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+.s2-kicker{display:flex;gap:10px;align-items:center;font:700 12px/1.2 var(--body);letter-spacing:.26em;text-transform:uppercase;color:var(--gold);margin:0 0 22px}
+.s2-h1{font-size:clamp(46px,7.2vw,86px);line-height:1;letter-spacing:-.01em;margin:0 0 18px}.s2-h1 em{color:var(--gold)}
+.s2-sub{font:400 clamp(22px,2.6vw,30px)/1.25 var(--display);color:var(--ink);margin:0 0 14px;text-wrap:balance}
+.s2-h2{font-size:clamp(32px,4.6vw,54px);line-height:1.08}
+.s2-h3{font-size:clamp(24px,2.6vw,30px)}
+.phones{display:flex;justify-content:center;align-items:flex-end;margin:0}
+.phone{margin:0;border:10px solid #1c2652;border-radius:46px;overflow:hidden;background:var(--night);box-shadow:0 0 0 1px rgba(242,196,109,.3),0 50px 100px rgba(0,0,0,.6)}
+.phone img{display:block;width:100%;height:auto}
+.phone.back{width:min(230px,40vw);margin:0 -48px 56px 0;background:#fff;border-width:9px;border-radius:38px;box-shadow:0 30px 70px rgba(0,0,0,.55);position:relative;z-index:1}
+.phone.front{width:min(300px,52vw);position:relative;z-index:2}
+.mission{background:#080c1c;border-block:1px solid var(--line);text-align:center;padding-block:110px}
+.mission .statement{font:400 clamp(28px,4.4vw,52px)/1.18 var(--display);margin:22px auto 30px;max-width:22em;text-wrap:balance}
+.mission .statement em{color:var(--gold)}.rule{display:block;margin:0 auto}
+.familiar{display:grid;grid-template-columns:1.3fr .7fr;gap:56px;align-items:center}
+.quotes2{list-style:none;padding:0;margin:18px 0 28px;display:grid;gap:16px}
+.quotes2 li{font:italic 400 clamp(24px,3vw,34px)/1.2 var(--display);color:var(--ink)}
+.parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:36px}
+.part{display:flex;flex-direction:column;gap:12px;text-decoration:none;color:var(--ink);background:var(--deep);border:1px solid var(--line);border-radius:24px;padding:40px}
+.part.gold,.part:hover{border-color:var(--gold);color:var(--ink)}
+.part .roman{font:400 64px/1 var(--display);color:var(--gold)}
+.part strong{font:400 clamp(28px,3vw,36px)/1.1 var(--display)}.part p{margin:0;color:var(--soft)}
+.curriculum{list-style:none;padding:0;margin:40px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px}
+.curriculum li{display:flex;gap:22px;padding:24px 0;border-top:1px solid var(--line)}
+.curriculum .n{flex:0 0 56px;font:400 40px/1 var(--display);color:var(--gold)}
+.curriculum strong{display:block;font:400 26px/1.15 var(--display)}
+.curriculum p{margin:6px 0;color:var(--soft);font-size:15px;line-height:1.5}
+.curriculum small{font-size:13px;color:var(--dim)}.curriculum small b{color:var(--gold)}
+.freelesson{display:grid;grid-template-columns:.85fr 1.15fr;gap:44px;align-items:center;margin:48px 0 20px;background:var(--deep);border:1px solid var(--line);border-radius:24px;padding:36px}
+.dayhead{display:grid;grid-template-columns:1.2fr .8fr;gap:48px;align-items:center}
+.moments{list-style:none;padding:0;margin:56px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}
+.moments li{display:flex;flex-direction:column;gap:10px;min-width:0}
+.moments .shot{border:8px solid #1c2652;border-radius:32px;overflow:hidden;height:440px;background:var(--night);box-shadow:0 30px 60px rgba(0,0,0,.45);margin-bottom:6px}
+.moments .shot img{display:block;width:100%;height:auto}
+.moments .shot.short{display:flex;align-items:center}
+.moments .when{font:700 12px/1.2 var(--body);letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+.moments strong{font:400 24px/1.15 var(--display)}.moments p{margin:0;color:var(--soft);font-size:15px;line-height:1.55}
+.weekrow{list-style:none;padding:0;margin:34px 0 0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:14px}
+.weekrow li{border-top:2px solid var(--gold);padding-top:14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.weekrow small{font:700 11px/1.2 var(--body);letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+.weekrow strong{font:400 21px/1.15 var(--display)}.weekrow span{font-size:14px;color:var(--soft);line-height:1.45}
+.deepband{background:#080c1c;border-block:1px solid var(--line)}
+.skyrow{display:grid;grid-template-columns:auto 1fr;gap:64px;align-items:center}
+.phone.sky{width:300px;height:600px}
+.milestones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
+.milestones div{border-top:2px solid var(--gold);padding-top:12px}.milestones strong{display:block;font:400 24px var(--display)}.milestones span{font-size:14px;color:var(--soft)}
+.promises{list-style:none;padding:0;margin:40px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px}
+.promises li{display:flex;flex-direction:column;gap:8px}.promises strong{font:400 24px/1.15 var(--display)}.promises span{color:var(--soft);font-size:15px;line-height:1.6}
+.price.v2{max-width:620px;margin-top:28px;border-radius:28px;padding:44px 40px;text-align:left;box-shadow:0 40px 90px rgba(0,0,0,.45)}
+.price.v2 .head{text-align:center;padding-bottom:22px;margin-bottom:24px;border-bottom:1px solid var(--line)}
+.price.v2 .amount{font-size:88px;color:var(--ink);margin:0}.price.v2 .once{color:var(--soft)}
+.badge{display:inline-block;margin-top:12px;border:1px solid var(--gold);color:var(--gold);font:700 11px/1 var(--body);letter-spacing:.16em;text-transform:uppercase;padding:6px 12px;border-radius:999px}
+.price.v2 .tiers p{margin:0 0 12px;color:var(--ink)}.price.v2 .tiers b{color:var(--gold)}
+.price.v2 .renew{text-align:center;max-width:44ch}
+.closing.big{font:400 clamp(30px,4.4vw,52px)/1.15 var(--display);font-style:normal}.closing.big em{color:var(--gold)}
+@media (max-width:1000px){.moments{grid-template-columns:repeat(2,minmax(0,1fr))}.weekrow{grid-template-columns:repeat(4,minmax(0,1fr))}.promises{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){
+  .s2-hero{padding-block:40px 64px}.mission{padding-block:72px}
+  .s2-hero-grid,.familiar,.parts,.curriculum,.freelesson,.dayhead,.skyrow{grid-template-columns:1fr}
+  .phones{margin-top:8px}.freelesson{padding:24px}.part{padding:28px}
+  .weekrow{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .phone.sky{margin-inline:auto;width:min(300px,78vw);height:auto;max-height:600px}
+  .price.v2{padding:32px 22px}.price.v2 .amount{font-size:72px}
+}
+@media (max-width:520px){.moments{grid-template-columns:1fr}.moments .shot{height:420px;max-width:300px}.moments .shot.short{height:auto}.promises{grid-template-columns:1fr}.milestones{grid-template-columns:1fr}}

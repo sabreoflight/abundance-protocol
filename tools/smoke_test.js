@@ -79,14 +79,17 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
   const userBy = (email) => db.prepare('SELECT * FROM users WHERE email = ?').get(email);
 
   log('Public pages');
-  let r = await req('/'); const home = await r.text(); ok(r.status === 200 && home.includes('Abundance is a practice'), 'sales page renders');
+  let r = await req('/'); const home = await r.text(); ok(r.status === 200 && home.includes(LEGACY ? 'Abundance is a practice' : 'Abundance is a <em>daily</em> practice'), 'sales page renders');
   ok(home.includes('property="og:image"') && home.includes('twitter:card'), 'social share tags present');
   ok(!/poster="\//.test(home), 'video posters use base-path-safe relative URLs');
   if (LEGACY) {
     ok(home.includes('Begin the Protocol — $9') && home.includes('One payment · Lifetime access'), 'legacy price shown ($9, one payment)');
     ok(!home.includes('$19') && !home.includes('Daily Mission'), 'no new pricing copy in legacy mode');
   } else {
-    ok(home.includes('Begin the Protocol — $19') && home.includes('<small>USD</small>'), 'price shows $19 USD by default');
+    ok(home.includes('Begin the practice · $19') && home.includes('<small>USD</small>'), 'price shows $19 USD by default');
+    ok(home.includes('I · Learn it') && home.includes('II · Live it') && home.includes('day-in-the-life-v1.mp4'), 'v2 page: learn it, live it, and the day video');
+    for (const k of ['email', 'today', 'journal', 'constellation', 'sky']) { const m = home.match(new RegExp(`/screens/${k}\\.jpg\\?v=[0-9a-f]+`)); r = m && await req(m[0]); ok(r && r.status === 200 && r.headers.get('content-type').includes('image'), `real screen served: ${k}`); }
+    r = await req('/media/day-in-the-life-v1.mp4', { headers: { range: 'bytes=0-99' } }); ok(r.status === 206, 'day video is public');
     ok(home.includes('Then $9 USD a year to keep the Daily Mission coming'), 'renewal is disclosed beside the price');
     ok(home.includes('then $9/year · 7-day refund'), 'button fine print discloses the renewal');
     ok(home.includes('What happens after the first year?') && home.includes('What is the Daily Mission?'), 'new FAQ entries present');
