@@ -1,0 +1,15 @@
+name = "ma-media"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+account_id = "c977a978a4fc2d427eabae315f668142"
+workers_dev = false
+
+# media.missionabundance.ca: Wrangler creates the DNS record and certificate for a custom domain.
+routes = [{ pattern = "media.missionabundance.ca", custom_domain = true }]
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "ma-meditations"
+
+# Secrets (never in this file): SIGNING_KEY (shared with the Node app as MEDIA_SIGNING_KEY), UPLOAD_KEY.
+# Both live in media-worker/.media-secrets on Kennon's PC (git-ignored).

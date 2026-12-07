@@ -1,0 +1,44 @@
+{
+ "_about": "The free meditations (/meditations). Files live in this folder. free = the edition with a quiet spoken reminder every five minutes (public); clean = no reminders, for listeners who unlock with their email (and for members); audio = the clean edition as sound only. 'inside' lists only what is measurably in the audio: no promised effects.",
+ "tracks": [
+  {
+   "slug": "theta",
+   "title": "An Hour of Gratitude",
+   "kind": "Theta meditation",
+   "length": "1 hour",
+   "when": "Any quiet hour of the day",
+   "blurb": "A few minutes of gentle guidance into gratitude, for the day, for the people in it, and for yourself. Then an hour of slow, warm sound to rest in.",
+   "inside": ["A 6 Hz binaural beat: 132 Hz in the left ear, 138 Hz in the right", "A 528 Hz tone inside a slow drone", "Warm analog pads, tuned to A = 444 Hz"],
+   "free": "theta-free.mp4",
+   "clean": "theta-clean.mp4",
+   "audio": "theta-clean.m4a",
+   "poster": "theta.jpg"
+  },
+  {
+   "slug": "delta",
+   "title": "Gratitude for Sleep",
+   "kind": "Delta sleep",
+   "length": "1 hour",
+   "when": "In bed, lights out",
+   "blurb": "Let the day go, find one good moment in it, and say thank you. Then soft, breathing waves of sound carry you toward sleep, with no voice after the opening.",
+   "inside": ["A 2.5 Hz binaural beat: 110 Hz in the left ear, 112.5 Hz in the right", "Waves of sound that rise and fall six times a minute", "Low, soft strings"],
+   "free": "delta-free.mp4",
+   "clean": "delta-clean.mp4",
+   "audio": "delta-clean.m4a",
+   "poster": "delta.jpg"
+  },
+  {
+   "slug": "alpha",
+   "title": "A Grateful Morning",
+   "kind": "Alpha focus",
+   "length": "1 hour",
+   "when": "Before the day begins",
+   "blurb": "Three things you're grateful for and one intention for the day, then an hour of calm, clear strings to work, read or sit with.",
+   "inside": ["A 10 Hz binaural beat in the cello: 72 Hz in the left ear, 82 Hz in the right", "Long, symphonic strings, tuned to A = 432 Hz"],
+   "free": "alpha-free.mp4",
+   "clean": "alpha-clean.mp4",
+   "audio": "alpha-clean.m4a",
+   "poster": "alpha.jpg"
+  }
+ ]
+}

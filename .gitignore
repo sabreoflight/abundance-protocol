@@ -7,3 +7,9 @@ voice/
 tools/.models/
 .env.live
 .env.render
+media-worker/.media-secrets
+# hour-long meditation media lives in R2, never in git (catalog.json and posters are tracked)
+content/meditations/*.mp4
+content/meditations/*.m4a
+media-worker/.wrangler/
+media-worker/upload.log

@@ -266,3 +266,21 @@ input[readonly]{color:var(--soft)}
   .price.v2{padding:32px 22px}.price.v2 .amount{font-size:72px}
 }
 @media (max-width:520px){.moments{grid-template-columns:1fr}.moments .shot{height:420px;max-width:300px}.moments .shot.short{height:auto}.promises{grid-template-columns:1fr}.milestones{grid-template-columns:1fr}}
+
+/* free meditations (/meditations) */
+.med-hero{padding-block:48px 8px}
+.med-grid{display:grid;gap:28px}
+.med-card{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.med-card video,.med-soon{width:100%;aspect-ratio:16/9;border-radius:12px;background:#05081a;display:block;border:1px solid var(--line)}
+.med-soon{display:flex;align-items:center;justify-content:center;color:var(--dim)}
+.med-body h2{margin:4px 0 2px;font-size:clamp(26px,3vw,34px)}
+.med-body p{color:var(--soft);margin:8px 0}
+.med-when{font-style:italic;font-family:var(--display);color:var(--ink)!important}
+.med-label{font:700 12px/1.2 var(--body);letter-spacing:.2em;text-transform:uppercase;color:var(--gold)!important;margin-top:14px!important}
+.med-inside{margin:6px 0 0;padding-left:18px;color:var(--soft);font-size:15px}
+.med-dl{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px!important}
+.med-unlock{display:grid;grid-template-columns:1fr minmax(0,420px);gap:40px;align-items:center}
+.med-form{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px}
+.med-consent{color:var(--soft)!important;margin-top:10px!important}
+.med-fine p{font-size:15px}
+@media (max-width:820px){.med-card,.med-unlock{grid-template-columns:1fr}.med-card{padding:14px}}

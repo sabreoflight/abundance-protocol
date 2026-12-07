@@ -117,6 +117,8 @@ const safeNext = (n) => (typeof n === 'string' && n.startsWith('/app') && !n.sta
 const loginLimit = rateLimit({ windowMs: 15 * 60e3, max: 10 });
 
 // ---------- Public ----------
+// Free guided meditations (lead magnet): public page, email unlock, uninterrupted editions. See lib/meditations.js.
+app.use(require('./lib/meditations'));
 app.get('/', (req, res) => res.send(views.sales({ user: req.user, canceled: req.query.canceled === '1', price: pricing.labels(pricing.currencyFor(req)) })));
 for (const key of ['terms', 'refund', 'disclaimer']) app.get(`/${key}`, (req, res) => res.send(views.legalPage(key, req.user)));
 app.get('/healthz', (_req, res) => res.json({ ok: true }));
@@ -146,6 +148,31 @@ app.post('/daily/resume', (req, res) => {
   if (!p) return res.redirect(303, '/app/reminders');
   db.prepare('UPDATE daily_prefs SET email_on = 1 WHERE user_id = ?').run(p.user_id);
   res.send(stopPage(req.body.token, false));
+});
+
+// ---------- Onboarding emails (C2-C6): one-click unsubscribe (no sign-in), same pattern as above ----------
+const tipsPage = (token, stopped) => views.message({ title: 'Emails', heading: stopped ? "You're unsubscribed." : 'Those emails are back on.',
+  body: stopped
+    ? `<p>You won't get any more of the getting-started emails. Your lessons, account and receipts are unaffected.</p>
+       <form method="post" action="/email/resume"><input type="hidden" name="u" value="${views.esc(token)}"><button class="btn ghost" type="submit">Turn them back on</button></form>`
+    : `<p>The getting-started emails will continue.</p><p class="alt"><a href="/app">Open the lessons</a></p>` });
+const tipsNotFound = () => views.message({ title: 'Link not recognised', heading: "That link didn't work.", body: `<p>Reply to any of our emails with "unsubscribe" and we'll take you off by hand.</p>` });
+app.get('/email/stop', (req, res) => {
+  const id = mail.tipsUser(req.query.u);
+  if (!id) return res.status(404).send(tipsNotFound());
+  db.prepare('UPDATE users SET tips_off = COALESCE(tips_off, ?) WHERE id = ?').run(Date.now(), id);
+  res.set('Cache-Control', 'no-store').send(tipsPage(req.query.u, true));
+});
+app.post('/email/stop', (req, res) => {
+  const id = mail.tipsUser(req.query.u || req.body.u);
+  if (id) db.prepare('UPDATE users SET tips_off = COALESCE(tips_off, ?) WHERE id = ?').run(Date.now(), id);
+  res.status(id ? 200 : 404).send(id ? 'Unsubscribed' : 'Not found');
+});
+app.post('/email/resume', (req, res) => {
+  const id = mail.tipsUser(req.body.u);
+  if (!id) return res.status(404).send(tipsNotFound());
+  db.prepare('UPDATE users SET tips_off = NULL WHERE id = ?').run(id);
+  res.send(tipsPage(req.body.u, false));
 });
 
 // ---------- Private traffic page ----------
@@ -465,6 +492,7 @@ async function runDrip() {
   if (!mail.enabled()) return;
   const users = db.prepare('SELECT * FROM users WHERE access = 1 AND purchased_at IS NOT NULL').all();
   for (const u of users) {
+    if (u.tips_off) continue; // unsubscribed from these (/email/stop)
     const days = (Date.now() - u.purchased_at) / 864e5;
     for (const [id, day] of DRIP) {
       if (days < day || days > day + 3) continue; // don't backfill old emails
