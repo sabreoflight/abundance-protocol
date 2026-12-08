@@ -284,3 +284,4 @@ input[readonly]{color:var(--soft)}
 .med-consent{color:var(--soft)!important;margin-top:10px!important}
 .med-fine p{font-size:15px}
 @media (max-width:820px){.med-card,.med-unlock{grid-template-columns:1fr}.med-card{padding:14px}}
+.med-offramp{text-align:center;color:var(--soft);font-size:15px;margin:26px auto 0}.med-offramp a{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}.med-offramp a:hover{color:var(--text,#fff)}
