@@ -118,7 +118,8 @@ const loginLimit = rateLimit({ windowMs: 15 * 60e3, max: 10 });
 
 // ---------- Public ----------
 // Free guided meditations (lead magnet): public page, email unlock, uninterrupted editions. See lib/meditations.js.
-app.use(require('./lib/meditations'));
+const meditations = require('./lib/meditations');
+app.use(meditations);
 app.get('/', (req, res) => res.send(views.sales({ user: req.user, canceled: req.query.canceled === '1', price: pricing.labels(pricing.currencyFor(req)) })));
 for (const key of ['terms', 'refund', 'disclaimer']) app.get(`/${key}`, (req, res) => res.send(views.legalPage(key, req.user)));
 app.get('/healthz', (_req, res) => res.json({ ok: true }));
@@ -503,7 +504,8 @@ async function runDrip() {
     }
   }
 }
-setInterval(() => { auth.cleanup(); traffic.cleanup(); runDrip().catch((e) => console.error('[drip]', e)); }, 60 * 60e3).unref();
+setInterval(() => { auth.cleanup(); traffic.cleanup(); runDrip().catch((e) => console.error('[drip]', e));
+  meditations.runFollowups().catch((e) => console.error('[med-followup]', e)); }, 60 * 60e3).unref();
 // The Daily Mission's morning emails and renewal reminders: checked every 10 minutes.
 // (On Render's free plan the server sleeps when idle and these stop; the paid compute plan keeps it awake.)
 const runDailyEmails = () => {
