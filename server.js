@@ -102,10 +102,21 @@ app.use(traffic.shortLink); // missionabundance.ca/ig, /tt, /yt, /fb … → /?s
 app.use(traffic.track);
 
 // The access email (C1), sent once, for purchases that open the lessons.
+// "New sale" to the owner, once per buyer (it rides on the access email's once-only log), never for gifts.
+async function notifySale(user, purchase) {
+  if (!config.SALE_NOTIFY_TO || !purchase || !['first', 'legacy'].includes(purchase.kind)) return;
+  const amt = purchase.amount != null ? `$${(purchase.amount / 100).toFixed(2)} ${(purchase.currency || '').toUpperCase()}` : 'a sale';
+  const src = purchase.stripe_session_id && db.prepare('SELECT source FROM checkouts WHERE session_id = ?').get(purchase.stripe_session_id)?.source;
+  const when = new Date(purchase.created_at || Date.now()).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' });
+  const who = user.name ? `${user.name} <${user.email}>` : user.email;
+  await mail.sendMessage({ to: config.SALE_NOTIFY_TO, subject: `New sale: ${amt} · Mission Abundance`,
+    text: `Someone just began the practice.\n\nBuyer: ${who}\nPaid: ${amt}\nCame from: ${src || 'unknown'}\nWhen: ${when} (Toronto)\n\nTraffic and sales: ${config.SITE_URL}/admin/traffic?days=7` });
+}
 async function sendAccessEmail(user, purchase) {
   if (purchase && !billing.grantsProtocol(purchase.kind)) return;
   if (db.prepare("SELECT 1 FROM email_log WHERE user_id = ? AND email_id = 'C1'").get(user.id)) return;
   db.prepare('INSERT OR IGNORE INTO email_log (user_id, email_id, sent_at) VALUES (?, ?, ?)').run(user.id, 'C1', Date.now());
+  notifySale(user, purchase).catch((e) => console.error('[sale notice]', e.message));
   // If they haven't chosen a password yet, include a 7-day set-password link.
   const setPasswordUrl = user.password_hash ? null : `${config.SITE_URL}/set-password?token=${auth.issueToken(user.id, 'set', 7 * 24 * 60)}`;
   const renews = purchase?.kind === 'first' ? pricing.labels(purchase.currency || user.currency || 'usd') : null;

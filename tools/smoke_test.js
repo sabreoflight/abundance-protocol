@@ -25,7 +25,7 @@ Object.assign(process.env, {
   NODE_ENV: 'test', DATA_DIR: tmp, DAILY_CONTENT_DIR: dailyDir, PORT: '0', SITE_URL: 'http://127.0.0.1', DEV_FAKE_CHECKOUT: '1',
   STRIPE_SECRET_KEY: 'sk_test_dummy', STRIPE_WEBHOOK_SECRET: 'whsec_test_local', STRIPE_PRICE_ID: 'price_test', SALES_OPEN: '1',
   // Set explicitly (even to '') so values in a local .env can't leak into the test.
-  STRIPE_PRICE_PROTOCOL_ONCE: LEGACY ? '' : ONCE, STRIPE_PRICE_DAILY_YEARLY: LEGACY ? '' : DAILY, STRIPE_PORTAL_CONFIG: '', SMTP_URL: '', SMTP_HOST: '', MAIL_COPY_TO: '',
+  STRIPE_PRICE_PROTOCOL_ONCE: LEGACY ? '' : ONCE, STRIPE_PRICE_DAILY_YEARLY: LEGACY ? '' : DAILY, STRIPE_PORTAL_CONFIG: '', SMTP_URL: '', SMTP_HOST: '', MAIL_COPY_TO: '', SALE_NOTIFY_TO: 'owner@example.com',
 });
 // Keep the "[mail disabled]" printouts out of the test output, but remember what was sent.
 const sent = [];
@@ -188,6 +188,8 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     ok(g.stripe_customer_id === 'cus_grace' && g.stripe_subscription_id === 'sub_grace' && g.currency === 'cad', 'Stripe customer, subscription and currency stored');
     ok(db.prepare("SELECT COUNT(*) n FROM purchases WHERE user_id = ? AND kind = 'first'").get(g.id).n === 1, 'only one purchase recorded');
     ok(sent.filter((m) => m.includes('To: grace@example.com') && m.includes('access is ready')).length === 1, 'access email sent once');
+    await new Promise((done) => setTimeout(done, 20));
+    ok(sent.filter((m) => m.includes('To: owner@example.com') && m.includes('New sale: $19.00 CAD') && m.includes('grace@example.com')).length === 1, 'owner gets one "New sale" email');
 
     fake.invoices.in_other = invoice({ id: 'in_other', email: 'client@example.com', customer: 'cus_x', sub: 'sub_x', pi: 'pi_x', lines: ['price_someone_else'] });
     r = await send({ id: 'evt_o', type: 'invoice.paid', data: { object: { id: 'in_other' } } });
