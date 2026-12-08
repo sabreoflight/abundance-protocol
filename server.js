@@ -119,15 +119,15 @@ async function notifySale(user, purchase) {
   await mail.sendMessage({ to: config.SALE_NOTIFY_TO, subject: `New sale: ${amt} · Mission Abundance`,
     text: `Someone just began the practice.\n\nBuyer: ${who}\nPaid: ${amt}\nCame from: ${src || 'unknown'}\nWhen: ${when} (Toronto)\n\nTraffic and sales: ${config.SITE_URL}/admin/traffic?days=7` });
 }
-async function sendAccessEmail(user, purchase) {
+async function sendAccessEmail(user, purchase, { notify = true } = {}) {
   if (purchase && !billing.grantsProtocol(purchase.kind)) return;
   if (db.prepare("SELECT 1 FROM email_log WHERE user_id = ? AND email_id = 'C1'").get(user.id)) return;
   db.prepare('INSERT OR IGNORE INTO email_log (user_id, email_id, sent_at) VALUES (?, ?, ?)').run(user.id, 'C1', Date.now());
-  notifySale(user, purchase).catch((e) => console.error('[sale notice]', e.message));
+  if (notify) notifySale(user, purchase).catch((e) => console.error('[sale notice]', e.message));
   // If they haven't chosen a password yet, include a 7-day set-password link.
   const setPasswordUrl = user.password_hash ? null : `${config.SITE_URL}/set-password?token=${auth.issueToken(user.id, 'set', 7 * 24 * 60)}`;
   const renews = purchase?.kind === 'first' ? pricing.labels(purchase.currency || user.currency || 'usd') : null;
-  await mail.sendTemplate('C1', user, { setPasswordUrl, renews });
+  return mail.sendTemplate('C1', user, { setPasswordUrl, renews }); // true only if the mail server accepted it
 }
 
 // Members land on Today (the Daily Mission) after signing in.
@@ -233,12 +233,27 @@ app.post('/admin/grant', adminLimit, requireAdmin, async (req, res) => {
   db.prepare('UPDATE users SET purchased_at = ? WHERE id = ?').run(t, user.id);
   if (lifetime) db.prepare('UPDATE users SET daily_until = ? WHERE id = ?').run(t + LIFETIME_MS, user.id);
   const sentBefore = Boolean(db.prepare("SELECT 1 FROM email_log WHERE user_id = ? AND email_id = 'C1'").get(user.id));
-  let sent = false, error = '';
-  if (req.body.send === '1' && !sentBefore) {
-    try { await sendAccessEmail(auth.findUser(user.id), purchaseBySession(id)); sent = mail.enabled(); if (!sent) error = 'Email is not configured on this server.'; }
-    catch (e) { error = e.message; console.error('[grant]', e.message); }
-  }
-  res.send(adminViews.grantPage({ done: { email, lifetime, sent, sentBefore, error } }));
+  const r = req.body.send === '1' && !sentBefore ? await grantEmail(user.id, purchaseBySession(id)) : { sent: false, error: '' };
+  res.send(adminViews.grantPage({ done: { email, lifetime, sentBefore, ...r } }));
+});
+// The access email, sent from the grant page: says honestly whether the mail server took it, and if not,
+// forgets that it was sent so the next try goes out.
+async function grantEmail(userId, purchase, notify = true) {
+  if (!mail.enabled()) return { sent: false, error: 'Email is not configured on this server.' };
+  let ok = false;
+  try { ok = await sendAccessEmail(auth.findUser(userId), purchase, { notify }); } catch (e) { console.error('[grant]', e.message); }
+  if (ok === true) return { sent: true, error: '' };
+  db.prepare("DELETE FROM email_log WHERE user_id = ? AND email_id = 'C1'").run(userId);
+  return { sent: false, error: "The mail server didn't accept it, so nothing went out. Try the button again in a minute; if it fails again, the reason is in Render's logs (look for [mail error])." };
+}
+// Send the access email again (a new 7-day set-password link if they have no password yet).
+app.post('/admin/grant/resend', adminLimit, requireAdmin, async (req, res) => {
+  const email = auth.normEmail(req.body.email), user = auth.findUserByEmail(email);
+  if (!user || !user.access) return res.status(404).send(adminViews.grantPage({ email, error: 'No account with access for that address. Give access first.' }));
+  db.prepare("DELETE FROM email_log WHERE user_id = ? AND email_id = 'C1'").run(user.id);
+  const purchase = db.prepare("SELECT * FROM purchases WHERE user_id = ? AND kind IN ('first', 'legacy', 'gift') ORDER BY created_at DESC").get(user.id);
+  const r = await grantEmail(user.id, purchase || null, false); // a resend never repeats the "New sale" notice
+  res.send(adminViews.grantPage({ done: { email, resent: true, lifetime: user.daily_until - Date.now() > 50 * 365 * 864e5, sentBefore: false, ...r } }));
 });
 
 // ---------- Checkout ----------

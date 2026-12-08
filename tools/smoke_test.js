@@ -613,8 +613,22 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     r = await visit('/admin/grant');
     const gr = await fetch(`${base}/admin/grant`, { method: 'POST', redirect: 'manual', headers: { 'user-agent': BROWSER, 'content-type': 'application/x-www-form-urlencoded' }, body: 'email=friend%40example.com&name=A+Friend&lifetime=1&send=1' });
     ok(r.status === 401 && gr.status === 401 && !db.prepare("SELECT 1 FROM users WHERE email = 'friend@example.com'").get(), 'giving access needs the admin password');
-    r = await fetch(`${base}/admin/grant`, { method: 'POST', redirect: 'manual', headers: { 'user-agent': BROWSER, 'content-type': 'application/x-www-form-urlencoded', ...basic('test-admin-pw') }, body: 'email=Friend%40Example.com&name=A+Friend&lifetime=1&send=1' });
+    // A stand-in mail server (the tests run with email off): first it accepts, later it refuses.
+    const mailMod = require('../lib/mail'), realEnabled = mailMod.enabled, realTemplate = mailMod.sendTemplate, took = [];
+    let accept = true;
+    mailMod.enabled = () => true; mailMod.sendTemplate = async (id, u) => { took.push([id, u.email]); return accept; };
+    const adminPost = (p, body) => fetch(`${base}${p}`, { method: 'POST', redirect: 'manual', headers: { 'user-agent': BROWSER, 'content-type': 'application/x-www-form-urlencoded', ...basic('test-admin-pw') }, body });
+    r = await adminPost('/admin/grant', 'email=Friend%40Example.com&name=A+Friend&lifetime=1&send=1');
     html = await r.text();
+    ok(took.length === 1 && took[0][0] === 'C1' && html.includes('The mail server accepted the access email'), 'the page says the access email went out only when the mail server took it');
+    accept = false;
+    html = await (await adminPost('/admin/grant/resend', 'email=friend%40example.com')).text();
+    const c1 = (id) => Boolean(db.prepare("SELECT 1 FROM email_log WHERE user_id = (SELECT id FROM users WHERE email = 'friend@example.com') AND email_id = 'C1'").get());
+    ok(took.length === 2 && html.includes('The email did not go out') && !c1(), 'a refused email is reported, and not marked as sent, so it can be tried again');
+    accept = true;
+    html = await (await adminPost('/admin/grant/resend', 'email=friend%40example.com')).text();
+    ok(took.length === 3 && html.includes('(sent again)') && c1(), 'the access email can be sent again');
+    mailMod.enabled = realEnabled; mailMod.sendTemplate = realTemplate;
     const gu = db.prepare("SELECT * FROM users WHERE email = 'friend@example.com'").get();
     const gp = gu && db.prepare('SELECT * FROM purchases WHERE user_id = ?').get(gu.id);
     ok(r.status === 200 && html.includes('<strong>Done.</strong>') && gu.access === 1 && gu.name === 'A Friend' && gu.daily_until > Date.now() + 90 * 365 * 864e5
