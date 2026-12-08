@@ -606,6 +606,12 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     const er = traffic.report(1).events;
     ok(er.videos['teaser-a'].play === 1 && er.videos['teaser-a'].half === 1 && er.seen.price === 1 && er.clicks.find((c) => c.name === 'buy-hero').clicks === 2,
       'the report counts people per video, part and click, yours apart');
+    const oldDay = traffic.dayOf(Date.now() - 20 * 864e5);
+    db.prepare("INSERT INTO visits (ts, day, path, source, visitor) VALUES (?, ?, '/', 'direct', 'old-visitor')").run(Date.now() - 20 * 864e5, oldDay);
+    const e30 = traffic.report(30).events;
+    const homeSince = (d) => db.prepare("SELECT COUNT(DISTINCT day || visitor) n FROM visits WHERE owner IS NULL AND path = '/' AND day >= ?").get(d).n;
+    ok(e30.from >= '2026-12-08' && e30.home === homeSince(e30.from) && e30.home < homeSince(oldDay),
+      'homepage visitors are counted only from the day this tracking began');
     html = await (await visit('/admin/traffic?days=1', basic('test-admin-pw'))).text();
     ok(html.includes('The homepage: what people do there') && html.includes('Buy button, top of the page') && html.includes('How far down they got'), 'the traffic page has the homepage section');
 
