@@ -621,6 +621,9 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     r = await adminPost('/admin/grant', 'email=Friend%40Example.com&name=A+Friend&lifetime=1&send=1');
     html = await r.text();
     ok(took.length === 1 && took[0][0] === 'C1' && html.includes('The mail server accepted the access email'), 'the page says the access email went out only when the mail server took it');
+    html = await (await adminPost('/admin/grant', 'email=friend%40example.com&lifetime=1&send=1')).text();
+    ok(html.includes('already had access') && html.includes('already sent') && took.length === 1
+      && db.prepare("SELECT COUNT(*) n FROM purchases WHERE user_id = (SELECT id FROM users WHERE email = 'friend@example.com')").get().n === 1, 'pressing it again adds no second purchase and sends nothing new');
     accept = false;
     html = await (await adminPost('/admin/grant/resend', 'email=friend%40example.com')).text();
     const c1 = (id) => Boolean(db.prepare("SELECT 1 FROM email_log WHERE user_id = (SELECT id FROM users WHERE email = 'friend@example.com') AND email_id = 'C1'").get());

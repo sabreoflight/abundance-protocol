@@ -228,13 +228,19 @@ app.post('/admin/grant', adminLimit, requireAdmin, async (req, res) => {
   const email = auth.normEmail(req.body.email), name = String(req.body.name || '').trim().slice(0, 80);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).send(adminViews.grantPage({ email, name, error: "That email address doesn't look right." }));
   const t = Date.now(), id = `cs_comp_${t.toString(36)}${crypto.randomBytes(3).toString('hex')}`, lifetime = req.body.lifetime === '1';
-  const { user } = grantFromSession({ id, email, name: name || null, payment_intent: null, amount_total: 0, currency: 'cad', status: 'paid', kind: 'gift', dailyYear: !lifetime });
-  // The welcome series counts from today, as if they had just paid.
-  db.prepare('UPDATE users SET purchased_at = ? WHERE id = ?').run(t, user.id);
-  if (lifetime) db.prepare('UPDATE users SET daily_until = ? WHERE id = ?').run(t + LIFETIME_MS, user.id);
+  // Pressing it again for someone who already has access adds no second purchase and doesn't restart their series.
+  const had = auth.findUserByEmail(email);
+  const prior = had && had.access ? db.prepare("SELECT * FROM purchases WHERE user_id = ? AND kind IN ('first', 'legacy', 'gift') ORDER BY created_at DESC").get(had.id) : null;
+  let user = had;
+  if (!prior) {
+    ({ user } = grantFromSession({ id, email, name: name || null, payment_intent: null, amount_total: 0, currency: 'cad', status: 'paid', kind: 'gift', dailyYear: !lifetime }));
+    // The welcome series counts from today, as if they had just paid.
+    db.prepare('UPDATE users SET purchased_at = ? WHERE id = ?').run(t, user.id);
+  }
+  if (lifetime) db.prepare('UPDATE users SET daily_until = MAX(COALESCE(daily_until, 0), ?) WHERE id = ?').run(t + LIFETIME_MS, user.id);
   const sentBefore = Boolean(db.prepare("SELECT 1 FROM email_log WHERE user_id = ? AND email_id = 'C1'").get(user.id));
-  const r = req.body.send === '1' && !sentBefore ? await grantEmail(user.id, purchaseBySession(id)) : { sent: false, error: '' };
-  res.send(adminViews.grantPage({ done: { email, lifetime, sentBefore, ...r } }));
+  const r = req.body.send === '1' && !sentBefore ? await grantEmail(user.id, prior || purchaseBySession(id), !prior) : { sent: false, error: '' };
+  res.send(adminViews.grantPage({ done: { email, lifetime, sentBefore, already: Boolean(prior), ...r } }));
 });
 // The access email, sent from the grant page: says honestly whether the mail server took it, and if not,
 // forgets that it was sent so the next try goes out.
