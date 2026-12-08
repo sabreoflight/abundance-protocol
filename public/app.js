@@ -132,4 +132,56 @@ document.addEventListener('DOMContentLoaded', () => {
     new IntersectionObserver(([e]) => { heroVisible = e.isIntersecting; update(); }).observe(hero);
     if (price) new IntersectionObserver(([e]) => { priceVisible = e.isIntersecting; update(); }).observe(price);
   }
+
+  // The homepage tells the server what people do on it (see lib/traffic.js, recordEvent): which videos they
+  // play and how much they watch, how far down they get, and what they click. No cookies, nothing personal.
+  if (location.pathname === '/') {
+    const once = new Set();
+    const note = (k, n) => {
+      const key = `${k}:${n}`;
+      if (k !== 'click' && once.has(key)) return;
+      once.add(key);
+      const body = new URLSearchParams({ p: '/', k, n });
+      if (!(navigator.sendBeacon && navigator.sendBeacon('/e', body))) fetch('/e', { method: 'POST', body, keepalive: true }).catch(() => {});
+    };
+    // Videos: pressed play, watched half, watched to the end (real playing time only).
+    document.querySelectorAll('video.vp:not([data-protect])').forEach((v) => {
+      const name = ([...v.classList].find((c) => c.startsWith('p-')) || 'p-video').slice(2);
+      let heard = 0, last = null;
+      v.addEventListener('play', () => note('play', name));
+      v.addEventListener('timeupdate', () => {
+        const now = v.currentTime;
+        if (last !== null && !v.paused && now > last && now - last < 2) heard += now - last;
+        last = now;
+        if (v.duration && heard >= v.duration / 2) note('half', name);
+      });
+      v.addEventListener('seeking', () => { last = null; });
+      v.addEventListener('ended', () => { if (v.duration && heard >= v.duration / 2) note('end', name); });
+    });
+    // How far down: each part counts once it is on screen.
+    if ('IntersectionObserver' in window) {
+      const parts = [['.familiar', 'trailer'], ['#lessons', 'lessons'], ['#preview', 'free-lesson'], ['#day', 'day'], ['#price', 'price'], ['.faq', 'faq'], ['.close', 'end']];
+      const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { note('seen', e.target.dataset.part); seen.unobserve(e.target); } }), { threshold: 0.25 });
+      for (const [sel, name] of parts) { const el = document.querySelector(sel); if (el) { el.dataset.part = name; seen.observe(el); } }
+    }
+    // Clicks: buy buttons by where they sit, links by where they go, questions by number.
+    const where = (el) => (el.closest('#hero-cta') ? 'hero' : el.closest('#stickybar') ? 'sticky' : el.closest('#price') ? 'price' : el.closest('.close') ? 'close' : 'other');
+    document.addEventListener('submit', (e) => { if (/\/checkout$/.test(e.target.getAttribute('action') || '')) note('click', `buy-${where(e.target)}`); }, true);
+    document.addEventListener('click', (e) => {
+      const s = e.target.closest && e.target.closest('details > summary');
+      if (s) { if (!s.parentElement.open) note('click', `faq-${[...document.querySelectorAll('.faq details')].indexOf(s.parentElement) + 1}`); return; }
+      const a = e.target.closest && e.target.closest('a[href]');
+      if (!a) return;
+      const href = a.getAttribute('href');
+      let name;
+      if (href.startsWith('#')) name = `jump-${href.slice(1)}`;
+      else {
+        const u = new URL(href, location.href);
+        if (u.origin === location.origin && u.pathname === location.pathname && u.hash) name = `jump-${u.hash.slice(1)}`;
+        else if (u.origin !== location.origin) name = `out-${u.hostname.replace(/^www\./, '')}`;
+        else { const p = u.pathname.replace(/\/+$/, ''); name = u.searchParams.get('via') || (p ? `go${p.replace(/\//g, '-')}` : 'go-home'); }
+      }
+      note('click', name.toLowerCase().replace(/[^a-z0-9.-]/g, '-').slice(0, 40));
+    }, true);
+  }
 });

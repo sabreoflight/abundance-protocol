@@ -100,6 +100,13 @@ app.use(express.static(path.join(__dirname, 'public'), { maxAge: '7d', index: fa
 // Visits and where they came from (public pages only; never members' pages). See lib/traffic.js.
 app.use(traffic.shortLink); // missionabundance.ca/ig, /tt, /yt, /fb … → /?src=…
 app.use(traffic.track);
+// What people do on the homepage: video plays, how far they scroll, what they click (sent by public/app.js).
+const eventLimit = rateLimit({ windowMs: 60 * 60e3, max: 200 });
+app.post('/e', eventLimit, (req, res) => {
+  const b = req.body || {};
+  traffic.recordEvent(req, String(b.p || ''), String(b.k || ''), String(b.n || ''));
+  res.status(204).end();
+});
 
 // The access email (C1), sent once, for purchases that open the lessons.
 // "New sale" to the owner, once per buyer (it rides on the access email's once-only log), never for gifts.

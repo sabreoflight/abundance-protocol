@@ -562,7 +562,7 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
       'the report counts people per hour (repeat plays once), with your own plays apart');
     html = await (await visit('/admin/traffic?days=1', basic('test-admin-pw'))).text();
     ok(html.includes('Meditations: which hour gets played') && html.includes('Most played: <strong>Gratitude for Sleep</strong> (2)')
-      && html.includes('Least played: <strong>A Grateful Morning</strong> (0)') && html.includes('Your own 2 plays'), 'the traffic page names the most and least played meditation');
+      && html.includes('Least played: <strong>A Grateful Morning</strong> and <strong>Forgive Yourself</strong> (0)') && html.includes('Your own 2 plays'), 'the traffic page names the most and least played meditation');
 
     // The ad before the free meditations: its own file, on the free editions only, counted apart.
     html = await (await visit('/meditations')).text();
@@ -591,6 +591,23 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     ok(cr['home-card'].people === 1 && cr['home-card'].clicks === 2 && cr['home-price'].people === 1 && cr.own === 1, 'the report counts people and clicks per button, yours apart');
     html = await (await visit('/admin/traffic?days=1', basic('test-admin-pw'))).text();
     ok(html.includes('<h2>Buttons</h2>') && html.includes('The big gold BEGIN · $19 button at the end') && html.includes('Sales from the ad:'), 'the traffic page has the Buttons section');
+
+    // The homepage reports what people do there: video plays, how far down they get, what they click.
+    const ev = (body, h = {}) => fetch(`${base}/e`, { method: 'POST', headers: { 'user-agent': BROWSER, 'content-type': 'application/x-www-form-urlencoded', ...h }, body });
+    const evs = (w = '1') => db.prepare(`SELECT COUNT(*) n FROM page_events WHERE ${w}`).get().n;
+    const e0 = evs();
+    r = await ev('p=/&k=play&n=teaser-a', { 'cf-connecting-ip': '203.0.113.30' }); await ev('p=/&k=play&n=teaser-a', { 'cf-connecting-ip': '203.0.113.30' });
+    await ev('p=/&k=half&n=teaser-a', { 'cf-connecting-ip': '203.0.113.30' }); await ev('p=/&k=seen&n=price', { 'cf-connecting-ip': '203.0.113.31' });
+    await ev('p=/&k=click&n=buy-hero', { 'cf-connecting-ip': '203.0.113.31' }); await ev('p=/&k=click&n=buy-hero', { 'cf-connecting-ip': '203.0.113.31' });
+    ok(r.status === 204 && evs() === e0 + 6, 'the homepage can report plays, parts seen and clicks');
+    await ev('p=/app&k=play&n=teaser-a'); await ev('p=/&k=hack&n=x'); await ev('p=/&k=click&n=<script>'); await ev('p=/&k=click&n=buy-hero', { 'user-agent': 'Googlebot' });
+    await ev('p=/&k=click&n=buy-hero', { cookie: 'ma_me=1' });
+    ok(evs() === e0 + 7 && evs('owner = 1') === 1, 'other pages, unknown kinds, odd names and bots are ignored; your own are kept apart');
+    const er = traffic.report(1).events;
+    ok(er.videos['teaser-a'].play === 1 && er.videos['teaser-a'].half === 1 && er.seen.price === 1 && er.clicks.find((c) => c.name === 'buy-hero').clicks === 2,
+      'the report counts people per video, part and click, yours apart');
+    html = await (await visit('/admin/traffic?days=1', basic('test-admin-pw'))).text();
+    ok(html.includes('The homepage: what people do there') && html.includes('Buy button, top of the page') && html.includes('How far down they got'), 'the traffic page has the homepage section');
 
     // Members-only meditations, and the members' own page (/app/meditations). A test catalog with one members-only track.
     const medDir = path.join(tmp, 'med'), realMed = config.MEDITATIONS_DIR;
