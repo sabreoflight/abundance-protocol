@@ -86,8 +86,11 @@ function render(gt) {
     else { const two = l[0].includes('\n') && FMT === 'v'; y = l[2] === 1 ? L.y1 : L.y1 + (two ? L.gap + 60 : L.gap); }
     T(txt, y, size, l[3], l[4], kind, o.fade || 1.8);
   }
-  if (s.brand) { const E = L.end; T('M I S S I O N', E.mission, E.msz, .6, null, 'e'); T('*ABUNDANCE*', E.abund, E.asz, 1.1, null, 'h'); T('missionabundance.ca', E.url, E.usz, 2.4, null, 'e'); }
+  if (s.brand) { const E = L.end; T('M I S S I O N', E.mission, E.msz, .6, null, 'e'); T('*ABUNDANCE*', E.abund, E.asz, 1.1, null, 'h'); T('missionabundance.ca', E.url, E.usz, 2.4, null, 'e');
+    if (V.endLine) T(V.endLine, E.url + (FMT === 'v' ? 100 : 80), E.usz, 3.2, null, 'h'); } // optional offer line under the link (e.g. the price)
   const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .46, W / 2, H / 2, Math.max(W, H) * .68); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.5)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  // Optional: V.overlay(gt) is drawn last, above the vignette, in screen pixels (the pre-roll ad's split end card).
+  if (V.overlay) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.shadowBlur = 0; V.overlay(gt); }
 }
 window.render = render;
 document.fonts.ready.then(() => render(location.hash.match(/t=([\d.]+)/) ? +RegExp.$1 : 5));

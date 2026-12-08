@@ -91,12 +91,12 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     for (const k of ['email', 'today', 'journal', 'constellation', 'sky']) { const m = home.match(new RegExp(`/screens/${k}\\.jpg\\?v=[0-9a-f]+`)); r = m && await req(m[0]); ok(r && r.status === 200 && r.headers.get('content-type').includes('image'), `real screen served: ${k}`); }
     r = await req('/media/day-in-the-life-v1.mp4', { headers: { range: 'bytes=0-99' } }); ok(r.status === 206, 'day video is public');
     ok(home.includes('Then $9 USD a year to keep the Daily Mission coming'), 'renewal is disclosed beside the price');
-    ok(home.includes('then $9/year · 7-day refund'), 'button fine print discloses the renewal');
+    ok(home.includes('then $9/year</p>') && !home.includes('7-day refund') && home.includes('Try it before you buy'), 'button fine print discloses the renewal; no refund offer, the free lesson instead');
     ok(home.includes('What happens after the first year?') && home.includes('What is the Daily Mission?'), 'new FAQ entries present');
     ok(!home.includes('One payment · Lifetime access') && !home.includes('One-time payment'), 'no "one payment" copy left');
     r = await req('/', { headers: { 'cf-ipcountry': 'CA' } }); const ca = await r.text();
     ok(ca.includes('<small>CAD</small>') && ca.includes('Then $9 CAD a year'), 'visitors in Canada see CAD');
-    r = await req('/refund'); ok((await r.text()).includes('within 7 days of a yearly renewal'), 'refund policy covers renewals');
+    r = await req('/refund'); const pol = await r.text(); ok(pol.includes('All sales are final') && pol.includes('before each yearly renewal') && pol.includes('before December 8, 2026'), 'refund policy: all sales final, renewals covered, earlier buyers kept');
     r = await req('/terms'); ok((await r.text()).includes('renews automatically at $9 a year'), 'terms describe the yearly renewal');
   }
   r = await req('/media/preview-lesson-2-v2.mp4', { headers: { range: 'bytes=0-99' } }); ok(r.status === 206, 'free preview lesson is public');
@@ -574,8 +574,46 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     ok(ad.ad.shown === 1 && ad.ad.done === 1 && ad.ad.click === 1 && !ad.tracks.some((t) => t.track === 'preroll'), 'the ad is counted (shown, watched, Begin clicked) and kept out of the meditation rows');
     html = await (await visit('/admin/traffic?days=1', basic('test-admin-pw'))).text();
     ok(html.includes('<strong>1 clicked Begin</strong> (100%)'), 'the traffic page reports the ad');
-    config.PREROLL_SRC = ''; html = await (await visit('/meditations')).text(); config.PREROLL_SRC = '/media/preroll-v02.mp4';
+    config.PREROLL_SRC = ''; html = await (await visit('/meditations')).text(); config.PREROLL_SRC = '/media/preroll-v07.mp4';
     ok(!html.includes('data-preroll') && !html.includes('no ad'), 'PREROLL_SRC empty turns the ad off');
+
+    // Buttons: the two homepage links to the meditations, and the ad's two Begin buttons.
+    const clicks = (b) => db.prepare('SELECT COUNT(*) n FROM clicks WHERE button = ? AND owner IS NULL').get(b).n;
+    html = await (await visit('/')).text();
+    if (!LEGACY) ok(html.includes('href="/meditations?via=home-card"') && html.includes('href="/meditations?via=home-price"'), 'each homepage meditation link names its button'); // the old $9 page has no meditation links
+    const c0 = clicks('home-card');
+    await visit('/meditations?via=home-card', { 'cf-connecting-ip': '203.0.113.20' }); await visit('/meditations?via=home-card', { 'cf-connecting-ip': '203.0.113.20' });
+    await visit('/meditations?via=home-price', { 'cf-connecting-ip': '203.0.113.21' }); await visit('/meditations?via=elsewhere'); await visit('/meditations?via=home-card', { cookie: 'ma_me=1' });
+    ok(clicks('home-card') === c0 + 2 && clicks('home-price') === 1, 'homepage button clicks are counted; other tags and your own clicks are not');
+    await fetch(`${base}/meditations/ad`, { method: 'POST', headers: { 'user-agent': BROWSER, 'content-type': 'application/x-www-form-urlencoded' }, body: 'm=click&where=card' });
+    ok(clicks('ad-card') === 1 && clicks('ad-bar') === 1, "the ad's two Begin buttons are counted apart");
+    const cr = traffic.report(1).clicks;
+    ok(cr['home-card'].people === 1 && cr['home-card'].clicks === 2 && cr['home-price'].people === 1 && cr.own === 1, 'the report counts people and clicks per button, yours apart');
+    html = await (await visit('/admin/traffic?days=1', basic('test-admin-pw'))).text();
+    ok(html.includes('<h2>Buttons</h2>') && html.includes('The big gold BEGIN · $19 button at the end') && html.includes('Sales from the ad:'), 'the traffic page has the Buttons section');
+
+    // Members-only meditations, and the members' own page (/app/meditations). A test catalog with one members-only track.
+    const medDir = path.join(tmp, 'med'), realMed = config.MEDITATIONS_DIR;
+    const cat = JSON.parse(fs.readFileSync(path.join(realMed, 'catalog.json'), 'utf8'));
+    cat.tracks.push({ slug: 'stillness', title: 'Members Stillness', kind: 'Test', length: '1 hour', when: 'Any time', blurb: 'Members only test.', inside: ['A tone'], members: true, clean: 'stillness-clean.mp4' });
+    fs.mkdirSync(medDir); fs.writeFileSync(path.join(medDir, 'catalog.json'), JSON.stringify(cat));
+    for (const t of cat.tracks) for (const f of [t.free, t.clean]) if (f) fs.writeFileSync(path.join(medDir, f), Buffer.alloc(4000));
+    config.MEDITATIONS_DIR = medDir;
+    html = await (await visit('/meditations')).text();
+    ok(html.includes('med-locked') && html.includes('Members Stillness') && html.includes('href="/?src=med-locked#price"') && !html.includes('/meditations/play/stillness'),
+      'a members-only meditation shows locked, with the offer, to everyone else');
+    r = await play('/meditations/play/stillness/clean', { range: 'bytes=0-99' }); ok(r.status === 403, 'visitors cannot play a members-only meditation');
+    const mid = db.prepare("INSERT INTO users (email, access, created_at, purchased_at, daily_until) VALUES ('mo@example.com', 1, ?, ?, ?)").run(Date.now(), Date.now(), Date.now() + YEAR).lastInsertRowid;
+    const tok = 'member-test-token';
+    db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)').run(require('crypto').createHash('sha256').update(tok).digest('hex'), mid, Date.now() + 864e5);
+    const mem = { cookie: `ma_session=${tok}` };
+    r = await visit('/meditations', mem); ok(r.status === 303 && r.headers.get('location') === '/app/meditations', 'members are sent to their own meditations page');
+    html = await (await visit('/app/meditations', mem)).text();
+    ok(html.includes('/meditations/play/stillness/clean') && html.includes('/meditations/play/delta/clean') && !html.includes('data-preroll') && !html.includes('med-locked')
+      && html.includes('href="/app/meditations" aria-current="page">Meditations'), "the members' page has every meditation, members-only included, uninterrupted, no ad");
+    r = await play('/meditations/play/stillness/clean', { range: 'bytes=0-99', ...mem }); ok(r.status === 206, 'members can play a members-only meditation');
+    r = await visit('/app/meditations'); ok(r.status === 303, "the members' page needs a signed-in member");
+    config.MEDITATIONS_DIR = realMed;
     config.ADMIN_PASSWORD = '';
     r = await visit('/terms'); ok((await r.text()).includes('Visit counts:'), 'terms explain the visit counts');
   }

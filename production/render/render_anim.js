@@ -11,7 +11,7 @@ const snap = process.argv.includes('--snap') ? process.argv[process.argv.indexOf
 const FPS = 24;
 
 (async () => {
-  const b = await chromium.launch({ channel: 'chrome' });
+  const b = await chromium.launch({ channel: 'chrome', args: ['--allow-file-access-from-files'] }); // local screenshots drawn on the canvas stay exportable
   const p = await b.newPage({ viewport: { width: 400, height: 400 } });
   await p.goto(pathToFileURL(path.resolve(html)).href + '#' + fmt);
   await p.evaluate(async () => { await document.fonts.ready; for (const f of ['400 60px Tinos', '700 60px Tinos', '300 40px Inter', '500 40px Inter', '600 40px Inter']) await document.fonts.load(f); });

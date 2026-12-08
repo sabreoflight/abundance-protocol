@@ -247,7 +247,7 @@ app.post('/checkout', async (req, res, next) => {
         branding_settings: { display_name: 'Mission Abundance' },
         custom_text: { submit: { message: dailyOnly
           ? `The Daily Mission renews at ${p.renew} ${p.code} a year; cancel anytime from your account.`
-          : `The lessons are yours for life. The Daily Mission renews at ${p.renew} ${p.code} a year; cancel anytime from your account. You'll set your password right after paying. 7-day refund, no questions asked.` } },
+          : `The lessons are yours for life. The Daily Mission renews at ${p.renew} ${p.code} a year; cancel anytime from your account. You'll set your password right after paying. All sales are final.` } },
       };
       if (req.user?.stripe_customer_id) params.customer = req.user.stripe_customer_id;
       else if (req.user) params.customer_email = req.user.email;
@@ -257,7 +257,7 @@ app.post('/checkout', async (req, res, next) => {
         mode: 'payment',
         line_items: [{ price: config.STRIPE_PRICE_ID, quantity: 1 }],
         customer_creation: 'always',
-        custom_text: { submit: { message: "Lifetime access. You'll set your password right after paying. 7-day refund, no questions asked." } },
+        custom_text: { submit: { message: "Lifetime access. You'll set your password right after paying. All sales are final." } },
       };
       if (req.user) params.customer_email = req.user.email;
     }

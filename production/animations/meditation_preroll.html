@@ -1,5 +1,5 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><title>Meditation pre-roll</title>
+<html><head><meta charset="utf-8"><title>Meditation pre-roll (A: split close)</title>
 <style>
 html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}
 @font-face{font-family:"Inter";src:url("../fonts/inter-latin.woff2");font-weight:100 900}
@@ -7,48 +7,7 @@ html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}
 @font-face{font-family:"Tinos";src:url("../fonts/tinos_bold.woff2");font-weight:700}
 </style></head>
 <body><canvas id="c"></canvas>
-<script>
-/* The 15-second ad that plays before the free meditations (its own file; the meditations are untouched).
-   Script: production/social/meditation-preroll.json (v02, the hard sell). Upbeat: everything pulses on the
-   112 BPM beat of the soundtrack's "pulse" layer. A light snaps on; eight lights pop in for the eight lessons; a
-   morning glow rises; the star bursts on the price; the close pushes "Hit Begin now" (the player's Begin button
-   pulses at the same moment). Narration starts (s): 0.2 1.65 5.2 9.1 12.2. */
-const T0=.2, BEAT=60/112, EIGHT=6.85, MORNING=7.85, PRICE=9.1, BUY=12.2;
-const _c=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), _eo=x=>1-Math.pow(1-_c(x),3), _eio=x=>{x=_c(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
-const kick=gt=>gt<T0?0:Math.exp(-(((gt-T0)%BEAT))/.13);                     // 1 on each beat, decaying
-const pop=(gt,t)=>gt<t?0:_eo((gt-t)/.25)*(1+.35*Math.exp(-(gt-t)/.18)*Math.sin((gt-t)*30));  // a springy pop-in
-window.VIDEO={
-  dur:15.0, endAt:99,   // no slow brand card: the close has to read in two seconds (see the last scene)
-  bg:[[0,'#0a0f24','#111a3a'],[PRICE,'#0c132c','#18224c'],[15,'#0e1530','#1a2552']],
-  scenes:[
-    {start:0,   dur:1.55,fade:.35,lines:[['Let\'s be *honest*.','Let\'s be *honest*.',1,.1,null,'h',{fade:.5}]]},
-    {start:1.55,dur:3.55,fade:.35,lines:[['One hour won\'t\n*change your life*.','One hour won\'t *change your life*.',1,.1,null,'h',{fade:.5}],['A *daily practice* can.','A *daily practice* can.',2,2.15,null,'h',{fade:.5}]]},
-    {start:5.1, dur:3.9,fade:.35,lines:[['The *Abundance\nProtocol*.','The *Abundance Protocol*.',1,.1,null,'h',{fade:.5}],['8 lessons · *5 minutes*\na morning','8 lessons · *5 minutes* a morning',2,1.75,null,'s',{fade:.5}]]},
-    {start:9.0, dur:3.1,fade:.35,lines:[['Just *$19*.','Just *$19*.',1,.1,null,'h',{fade:.4,size:{v:110,h:96}}],['with a 7-day refund','with a 7-day refund',2,1.7,null,'s',{fade:.5}]]},
-    {start:12.1,dur:2.9,fade:.4,lines:[['*Hit Begin now.*','*Hit Begin now.*',1,.1,null,'h',{fade:.4,size:{v:110,h:96}}],['missionabundance.ca','missionabundance.ca',2,1.2,null,'e',{fade:.5}]]},
-  ],
-  visual(gt){
-    const k=kick(gt), on=pop(gt,T0), price=_eo((gt-PRICE)/.5), buy=_eo((gt-BUY)/.4), morn=_eo((gt-MORNING)/1.6);
-    // the morning glow, rising from below
-    orb(0,lerp(260,90,morn),440,WARM,.22*morn); orb(0,lerp(260,90,morn),200,GOLD,.15*morn);
-    // rings thrown out on the beat (faster and brighter once the price lands)
-    for(let i=0;i<6;i++){const ph=((i/6+(gt-T0)*(.16+.14*price))%1);ring(0,0,60+ph*380,GOLD,(.18+.16*price+.1*buy)*(1-ph)*_c(ph*6)*on,1.3+price)}
-    // the centre light: snaps on, then beats
-    orb(0,0,(140+40*k)*(.6+.4*on)*(1+.3*price),GOLD,(.34+.14*k)*on); dot(0,0,(12+5*k)*on,[255,244,210],.95*on);
-    // eight lights, one per lesson, popping in fast; they spin with the beat after the price
-    for(let i=0;i<8;i++){
-      const p=pop(gt,EIGHT+i*.085); if(p<=0)continue;
-      const th=-Math.PI/2+i*TAU/8+price*(gt-PRICE)*.55, R=(170+10*k)*(1+.08*buy);
-      const x=Math.cos(th)*R*p, y=Math.sin(th)*R*p*.92;
-      orb(x,y,44*(1+.3*k),GOLD,.3*_c(p)); dot(x,y,6.5+2*k,mix(GOLD,[255,255,255],.35),.95*_c(p));
-    }
-    // the price: a burst, then the star
-    if(gt>PRICE){const b=(gt-PRICE)/.9;if(b<1)ring(0,0,60+b*420,[255,244,210],.6*(1-b),3)}
-    if(gt>PRICE){const s=_eo((gt-PRICE)/.5);star4(0,0,(62+10*k+18*buy)*s,GOLD,.65*s,gt*.25)}
-    // the push: a strong gold ring that thumps with every beat
-    if(buy>0)ring(0,0,(205+22*k),GOLD,(.35+.4*k)*buy,2.5);
-  },
-};
-</script>
+<script>window.ENDCARD='split';</script>
+<script src="meditation_preroll.js"></script>
 <script src="social_common.js"></script>
 </body></html>
