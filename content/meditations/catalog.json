@@ -39,6 +39,19 @@
    "clean": "alpha-clean.mp4",
    "audio": "alpha-clean.m4a",
    "poster": "alpha.jpg"
+  },
+  {
+   "slug": "forgive",
+   "members": true,
+   "title": "Forgive Yourself",
+   "kind": "Mantra meditation",
+   "length": "1 hour",
+   "when": "Whenever the old list gets loud",
+   "blurb": "For the things you've never told anyone. Say them, then set them down, with one mantra for the hour: I forgive myself. I let it go. I begin again. Her voice returns every eight minutes, each time to one place it hurts: the heart, money, the body, faith, the dream you set down, and tomorrow.",
+   "inside": ["A 5 Hz binaural beat: 144 Hz in the left ear, 149 Hz in the right", "Warm glow pads and light strings, tuned to A = 432 Hz", "Soft star chimes, far back in the room"],
+   "clean": "forgive-clean.mp4",
+   "audio": "forgive-clean.m4a",
+   "poster": "forgive.jpg"
   }
  ]
 }
