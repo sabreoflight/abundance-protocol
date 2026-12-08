@@ -220,6 +220,27 @@ app.get('/admin/traffic', adminLimit, requireAdmin, (req, res) => {
   res.send(adminViews.trafficPage(rep));
 });
 
+// Give someone access by hand: the records and emails of a purchase, at $0 (kind 'gift', so no "New sale" notice
+// and nothing in the sales numbers). "Lifetime" keeps the Daily Mission on for good, with no renewal.
+const LIFETIME_MS = 100 * 365 * 864e5;
+app.get('/admin/grant', adminLimit, requireAdmin, (req, res) => res.send(adminViews.grantPage({ email: req.query.email, name: req.query.name })));
+app.post('/admin/grant', adminLimit, requireAdmin, async (req, res) => {
+  const email = auth.normEmail(req.body.email), name = String(req.body.name || '').trim().slice(0, 80);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).send(adminViews.grantPage({ email, name, error: "That email address doesn't look right." }));
+  const t = Date.now(), id = `cs_comp_${t.toString(36)}${crypto.randomBytes(3).toString('hex')}`, lifetime = req.body.lifetime === '1';
+  const { user } = grantFromSession({ id, email, name: name || null, payment_intent: null, amount_total: 0, currency: 'cad', status: 'paid', kind: 'gift', dailyYear: !lifetime });
+  // The welcome series counts from today, as if they had just paid.
+  db.prepare('UPDATE users SET purchased_at = ? WHERE id = ?').run(t, user.id);
+  if (lifetime) db.prepare('UPDATE users SET daily_until = ? WHERE id = ?').run(t + LIFETIME_MS, user.id);
+  const sentBefore = Boolean(db.prepare("SELECT 1 FROM email_log WHERE user_id = ? AND email_id = 'C1'").get(user.id));
+  let sent = false, error = '';
+  if (req.body.send === '1' && !sentBefore) {
+    try { await sendAccessEmail(auth.findUser(user.id), purchaseBySession(id)); sent = mail.enabled(); if (!sent) error = 'Email is not configured on this server.'; }
+    catch (e) { error = e.message; console.error('[grant]', e.message); }
+  }
+  res.send(adminViews.grantPage({ done: { email, lifetime, sent, sentBefore, error } }));
+});
+
 // ---------- Checkout ----------
 app.post('/checkout', async (req, res, next) => {
   try {

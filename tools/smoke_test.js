@@ -609,6 +609,18 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     html = await (await visit('/admin/traffic?days=1', basic('test-admin-pw'))).text();
     ok(html.includes('The homepage: what people do there') && html.includes('Buy button, top of the page') && html.includes('How far down they got'), 'the traffic page has the homepage section');
 
+    // Give access by hand (/admin/grant): password only, the records of a purchase at $0, lifetime, the access email.
+    r = await visit('/admin/grant');
+    const gr = await fetch(`${base}/admin/grant`, { method: 'POST', redirect: 'manual', headers: { 'user-agent': BROWSER, 'content-type': 'application/x-www-form-urlencoded' }, body: 'email=friend%40example.com&name=A+Friend&lifetime=1&send=1' });
+    ok(r.status === 401 && gr.status === 401 && !db.prepare("SELECT 1 FROM users WHERE email = 'friend@example.com'").get(), 'giving access needs the admin password');
+    r = await fetch(`${base}/admin/grant`, { method: 'POST', redirect: 'manual', headers: { 'user-agent': BROWSER, 'content-type': 'application/x-www-form-urlencoded', ...basic('test-admin-pw') }, body: 'email=Friend%40Example.com&name=A+Friend&lifetime=1&send=1' });
+    html = await r.text();
+    const gu = db.prepare("SELECT * FROM users WHERE email = 'friend@example.com'").get();
+    const gp = gu && db.prepare('SELECT * FROM purchases WHERE user_id = ?').get(gu.id);
+    ok(r.status === 200 && html.includes('<strong>Done.</strong>') && gu.access === 1 && gu.name === 'A Friend' && gu.daily_until > Date.now() + 90 * 365 * 864e5
+      && gp.status === 'paid' && gp.amount === 0 && gp.kind === 'gift', 'giving access records a $0 paid gift with the Daily Mission for life');
+    ok(Boolean(db.prepare("SELECT 1 FROM email_log WHERE user_id = ? AND email_id = 'C1'").get(gu.id)) && require('../lib/billing').dailyState(gu).state === 'lifetime', 'the access email goes out, and the account shows the Daily Mission for life');
+
     // Members-only meditations, and the members' own page (/app/meditations). A test catalog with one members-only track.
     const medDir = path.join(tmp, 'med'), realMed = config.MEDITATIONS_DIR;
     const cat = JSON.parse(fs.readFileSync(path.join(realMed, 'catalog.json'), 'utf8'));
