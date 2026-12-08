@@ -206,7 +206,11 @@ function requireAdmin(req, res, next) {
 }
 app.get('/admin/traffic', adminLimit, requireAdmin, (req, res) => {
   const days = [1, 7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 7;
-  res.send(adminViews.trafficPage(traffic.report(days)));
+  const rep = traffic.report(days);
+  let titles = {};
+  try { titles = Object.fromEntries(meditations.catalog().map((t) => [t.slug, { title: t.title, kind: t.kind }])); } catch { /* no catalog */ }
+  rep.plays.titles = titles;
+  res.send(adminViews.trafficPage(rep));
 });
 
 // ---------- Checkout ----------

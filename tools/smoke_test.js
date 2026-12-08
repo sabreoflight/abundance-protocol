@@ -534,6 +534,35 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     ok(rep1.totals.views === ext0 + 1 && rep1.own.views === own0 + 3, 'outside visitors are still counted, and the owner total is reported apart');
     html = await (await visit('/admin/traffic?days=1', basic('test-admin-pw'))).text();
     ok(html.includes('Your own visits are not in any number on this page'), 'the traffic page says your own visits are left out, and how many');
+
+    // Meditation plays: counted when the player asks from the beginning, once per person per day, owner apart.
+    const plays = (where = '1=1') => db.prepare(`SELECT COUNT(*) n FROM plays WHERE ${where}`).get().n;
+    const play = async (p, h = {}) => { const x = await visit(p, h); await x.body?.cancel(); return x; };
+    const listened = (body, h = {}) => fetch(`${base}/meditations/listened`, { method: 'POST', headers: { 'user-agent': BROWSER, 'content-type': 'application/x-www-form-urlencoded', ...h }, body });
+    const p0 = plays(), v0 = count();
+    r = await play('/meditations/play/delta/free', { range: 'bytes=0-99', 'cf-connecting-ip': '203.0.113.1' });
+    ok(r.status === 206 && plays() === p0 + 1 && plays("track = 'delta' AND kind = 'start' AND edition = 'free'") === 1, 'pressing play on a meditation is counted');
+    await play('/meditations/play/delta/free', { range: 'bytes=500000-500099', 'cf-connecting-ip': '203.0.113.1' });
+    ok(plays() === p0 + 1, 'skipping ahead (a mid-file request) is not a new play');
+    await play('/meditations/play/delta/free', { range: 'bytes=0-99', 'cf-connecting-ip': '203.0.113.1' });
+    await play('/meditations/play/delta/free', { range: 'bytes=0-99', 'cf-connecting-ip': '203.0.113.2' });
+    await play('/meditations/play/theta/free', { range: 'bytes=0-99', 'cf-connecting-ip': '203.0.113.2' });
+    await play('/meditations/play/theta/free', { range: 'bytes=0-99', 'user-agent': 'facebookexternalhit/1.1' });
+    await play('/meditations/play/alpha/free', { range: 'bytes=0-99', cookie: 'ma_me=1' });
+    await play('/meditations/play/alpha/free', { range: 'bytes=0-99', cookie: 'ma_me=1' });
+    await settle();
+    ok(count() === v0, 'media requests are not counted as page visits');
+    ok(plays("track = 'theta'") === 1 && plays("owner = 1 AND track = 'alpha'") === 2, 'bots are ignored; your own plays are recorded as yours');
+    r = await listened('t=delta&e=free&m=m5', { 'cf-connecting-ip': '203.0.113.1' });
+    const bad = plays();
+    await listened('t=delta&e=free&m=m99'); await listened('t=nope&e=free&m=m5'); await listened('t=delta&e=audio&m=end');
+    ok(r.status === 204 && plays() === bad && plays("kind = 'm5'") === 1, 'the player can report "heard 5 min"; anything else is ignored');
+    const pr = traffic.report(1).plays, row = (s) => pr.tracks.find((t) => t.track === s) || { start: 0 };
+    ok(row('delta').start === 2 && row('delta').m5 === 1 && row('theta').start === 1 && row('alpha').start === 0 && pr.own === 2,
+      'the report counts people per hour (repeat plays once), with your own plays apart');
+    html = await (await visit('/admin/traffic?days=1', basic('test-admin-pw'))).text();
+    ok(html.includes('Meditations: which hour gets played') && html.includes('Most played: <strong>Gratitude for Sleep</strong> (2)')
+      && html.includes('Least played: <strong>A Grateful Morning</strong> (0)') && html.includes('Your own 2 plays'), 'the traffic page names the most and least played meditation');
     config.ADMIN_PASSWORD = '';
     r = await visit('/terms'); ok((await r.text()).includes('Visit counts:'), 'terms explain the visit counts');
   }

@@ -33,6 +33,31 @@ document.addEventListener('DOMContentLoaded', () => {
       .then((r) => { if (r.ok) location.reload(); }).catch(() => {});
   }
 
+  // Free meditations: tell the server how much of each hour was actually heard (5 min, 30 min, the end),
+  // so the owner can see which one people listen to. Counts real playing time; skipping ahead adds nothing.
+  document.querySelectorAll('video[src^="/meditations/play/"]').forEach((v) => {
+    const [, , , t, e] = v.getAttribute('src').split('/');
+    let heard = 0, last = null;
+    const sent = new Set();
+    const note = (m) => {
+      if (sent.has(m)) return;
+      sent.add(m);
+      const body = new URLSearchParams({ t, e, m });
+      if (!(navigator.sendBeacon && navigator.sendBeacon('/meditations/listened', body))) {
+        fetch('/meditations/listened', { method: 'POST', body, keepalive: true }).catch(() => {});
+      }
+    };
+    v.addEventListener('timeupdate', () => {
+      const now = v.currentTime;
+      if (last !== null && !v.paused && now > last && now - last < 2) heard += now - last;
+      last = now;
+      if (heard >= 300) note('m5');
+      if (heard >= 1800) note('m30');
+    });
+    v.addEventListener('seeking', () => { last = null; });
+    v.addEventListener('ended', () => { if (v.duration && heard >= v.duration / 2) note('end'); });
+  });
+
   const bar = document.getElementById('stickybar');
   const hero = document.getElementById('hero-cta');
   if (bar && hero && 'IntersectionObserver' in window) {

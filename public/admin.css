@@ -32,3 +32,6 @@ tbody th{font-weight:500}
 code{color:#f2c46d}
 .two{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:860px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.pill{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.pill.top{background:#c9a24a;color:#0b1024}
+.pill.low{background:#2a3566;color:#c9d0ee}
