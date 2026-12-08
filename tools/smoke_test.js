@@ -563,6 +563,19 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     html = await (await visit('/admin/traffic?days=1', basic('test-admin-pw'))).text();
     ok(html.includes('Meditations: which hour gets played') && html.includes('Most played: <strong>Gratitude for Sleep</strong> (2)')
       && html.includes('Least played: <strong>A Grateful Morning</strong> (0)') && html.includes('Your own 2 plays'), 'the traffic page names the most and least played meditation');
+
+    // The ad before the free meditations: its own file, on the free editions only, counted apart.
+    html = await (await visit('/meditations')).text();
+    ok(html.includes(`data-preroll="${config.PREROLL_SRC}"`) && html.includes('data-skip="0"') && html.includes('after a short message from us') && html.includes('no reminders, no ad'),
+      'the free meditations carry the ad (non-skippable) and the page says so');
+    r = await play(config.PREROLL_SRC, { range: 'bytes=0-99' }); ok(r.status === 206, 'the ad file streams');
+    for (const m of ['shown', 'done', 'click', 'bogus']) await fetch(`${base}/meditations/ad`, { method: 'POST', headers: { 'user-agent': BROWSER, 'content-type': 'application/x-www-form-urlencoded', 'cf-connecting-ip': '203.0.113.5' }, body: `m=${m}` });
+    const ad = traffic.report(1).plays;
+    ok(ad.ad.shown === 1 && ad.ad.done === 1 && ad.ad.click === 1 && !ad.tracks.some((t) => t.track === 'preroll'), 'the ad is counted (shown, watched, Begin clicked) and kept out of the meditation rows');
+    html = await (await visit('/admin/traffic?days=1', basic('test-admin-pw'))).text();
+    ok(html.includes('<strong>1 clicked Begin</strong> (100%)'), 'the traffic page reports the ad');
+    config.PREROLL_SRC = ''; html = await (await visit('/meditations')).text(); config.PREROLL_SRC = '/media/preroll-v02.mp4';
+    ok(!html.includes('data-preroll') && !html.includes('no ad'), 'PREROLL_SRC empty turns the ad off');
     config.ADMIN_PASSWORD = '';
     r = await visit('/terms'); ok((await r.text()).includes('Visit counts:'), 'terms explain the visit counts');
   }

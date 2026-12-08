@@ -293,3 +293,24 @@ input[readonly]{color:var(--soft)}
 .med-invite-sub{font-size:15px;text-wrap:pretty;color:var(--soft);line-height:1.45}
 @media (max-width:520px){.med-invite{gap:14px;padding:14px}.med-invite-art{flex-basis:76px;width:76px;height:76px}}
 .med-offramp{text-align:center;color:var(--soft);font-size:15px;margin:26px auto 0}.med-offramp a{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}.med-offramp a:hover{color:var(--text,#fff)}
+/* The ad before the free meditations (public/app.js): a play cover, then a 15-second ad with its own small UI */
+.med-player{position:relative;border-radius:12px;overflow:hidden}
+.med-player video{margin:0}
+.pre-cover{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,26,.15);border:0;cursor:pointer;padding:0}
+.pre-cover[hidden]{display:none}
+.pre-play{width:76px;height:76px;border-radius:50%;background:rgba(242,196,109,.94);box-shadow:0 6px 30px rgba(0,0,0,.45);position:relative;transition:transform .15s}
+.pre-play::after{content:"";position:absolute;left:31px;top:24px;border-style:solid;border-width:14px 0 14px 22px;border-color:transparent transparent transparent #1a1405}
+.pre-cover:hover .pre-play,.pre-cover:focus-visible .pre-play{transform:scale(1.07)}
+.pre-ui{position:absolute;inset:0;pointer-events:none;font:600 13px var(--body)}
+.pre-ui>*{pointer-events:auto}
+.pre-badge{position:absolute;left:10px;bottom:14px;background:rgba(0,0,0,.62);color:#fff;border-radius:4px;padding:3px 8px;letter-spacing:.02em}
+.pre-badge .pre-time{font-variant-numeric:tabular-nums}
+.pre-cta{position:absolute;right:10px;bottom:14px;background:var(--gold);color:var(--gold-ink);border-radius:6px;padding:8px 14px;font:700 14px var(--body);text-decoration:none;box-shadow:0 3px 14px rgba(0,0,0,.4)}
+.pre-cta:hover{background:#ffd88f;color:var(--gold-ink)}
+.pre-cta.push{animation:pre-push .536s ease-in-out infinite alternate}
+@keyframes pre-push{from{transform:scale(1);box-shadow:0 3px 14px rgba(0,0,0,.4)}to{transform:scale(1.08);box-shadow:0 0 0 6px rgba(242,196,109,.25),0 3px 18px rgba(0,0,0,.4)}}
+.pre-skip{position:absolute;right:10px;bottom:58px;background:rgba(0,0,0,.7);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:4px;padding:7px 12px;font:600 13px var(--body);cursor:pointer}
+.pre-skip:disabled{cursor:default;opacity:.85}
+.pre-bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.18);pointer-events:none}
+.pre-bar i{display:block;height:100%;background:var(--gold);transform-origin:left;transform:scaleX(0)}
+@media (max-width:600px){.pre-ui{font-size:11px}.pre-badge{left:7px;bottom:10px;padding:2px 6px}.pre-cta{right:7px;bottom:10px;padding:5px 9px;font-size:12px;border-radius:5px}.pre-skip{right:7px;bottom:44px;padding:4px 8px;font-size:11px}.pre-play{width:56px;height:56px}.pre-play::after{left:22px;top:17px;border-width:11px 0 11px 17px}}

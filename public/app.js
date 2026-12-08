@@ -33,8 +33,69 @@ document.addEventListener('DOMContentLoaded', () => {
       .then((r) => { if (r.ok) location.reload(); }).catch(() => {});
   }
 
+  // One meditation at a time: starting one pauses any other on the page.
+  document.addEventListener('play', (e) => {
+    if (e.target.closest && e.target.closest('.med-card')) document.querySelectorAll('.med-card video').forEach((o) => { if (o !== e.target && !o.paused) o.pause(); });
+  }, true);
+
+  // The ad before the free meditations: its own video, played in the same player, then the meditation.
+  // Once per page visit (the first meditation played); no skipping unless data-skip > 0. Begin opens the offer in a
+  // new tab and pauses the ad; pressing play resumes it. If the ad can't load, the meditation plays straight away.
+  let adSeen = false;
+  const adNote = (m) => { const body = new URLSearchParams({ m }); if (!(navigator.sendBeacon && navigator.sendBeacon('/meditations/ad', body))) fetch('/meditations/ad', { method: 'POST', body, keepalive: true }).catch(() => {}); };
+  document.querySelectorAll('.med-player[data-preroll]').forEach((wrap) => {
+    const v = wrap.querySelector('video');
+    const medSrc = v.getAttribute('src'), adSrc = wrap.dataset.preroll, skipAfter = Number(wrap.dataset.skip || 0);
+    v.controls = false;
+    const cover = document.createElement('button');
+    cover.type = 'button'; cover.className = 'pre-cover'; cover.setAttribute('aria-label', 'Play');
+    cover.innerHTML = '<span class="pre-play" aria-hidden="true"></span>';
+    wrap.appendChild(cover);
+    let ui = null, running = false;
+    const startMed = () => {
+      running = false; delete v.dataset.ad;
+      if (ui) { ui.remove(); ui = null; }
+      cover.remove(); wrap.classList.remove('pre-on');
+      v.src = medSrc; v.controls = true;
+      v.play().catch(() => {});
+    };
+    const tick = () => {
+      if (!ui || !v.duration) return;
+      const left = Math.max(0, Math.ceil(v.duration - v.currentTime));
+      ui.querySelector('.pre-time').textContent = `0:${String(left).padStart(2, '0')}`;
+      ui.querySelector('.pre-bar i').style.transform = `scaleX(${Math.min(1, v.currentTime / v.duration)})`;
+      ui.querySelector('.pre-cta').classList.toggle('push', v.currentTime >= v.duration - 3);
+      const sk = ui.querySelector('.pre-skip');
+      if (sk) { const w = Math.ceil(skipAfter - v.currentTime); sk.disabled = w > 0; sk.textContent = w > 0 ? `Skip in ${w}` : 'Skip ad ›'; }
+    };
+    const runAd = () => {
+      adSeen = true; running = true; v.dataset.ad = '1'; wrap.classList.add('pre-on');
+      ui = document.createElement('div'); ui.className = 'pre-ui';
+      ui.innerHTML = `<span class="pre-badge">Ad · <span class="pre-time">0:15</span></span>
+        <a class="pre-cta" href="/?src=med-ad#price" target="_blank" rel="noopener">Begin · ${wrap.dataset.price || '$19'} <span aria-hidden="true">↗</span></a>
+        ${skipAfter > 0 ? '<button type="button" class="pre-skip" disabled>Skip</button>' : ''}
+        <span class="pre-bar" aria-hidden="true"><i></i></span>`;
+      wrap.appendChild(ui);
+      ui.querySelector('.pre-cta').addEventListener('click', () => { adNote('click'); v.pause(); cover.hidden = false; });
+      const sk = ui.querySelector('.pre-skip');
+      if (sk) sk.addEventListener('click', () => { if (!sk.disabled) { adNote('skip'); startMed(); } });
+      cover.hidden = true;
+      v.src = adSrc;
+      v.play().then(() => adNote('shown')).catch(startMed);
+    };
+    cover.addEventListener('click', () => {
+      if (running) { cover.hidden = true; v.play().catch(() => {}); return; }   // resume a paused ad
+      if (adSeen) startMed(); else runAd();
+    });
+    v.addEventListener('click', () => { if (running && !v.paused) { v.pause(); cover.hidden = false; } });   // tap pauses the ad, like any player
+    v.addEventListener('timeupdate', () => { if (running) tick(); });
+    v.addEventListener('ended', () => { if (running) { adNote('done'); startMed(); } });
+    v.addEventListener('error', () => { if (running) startMed(); });
+  });
+
   // Free meditations: tell the server how much of each hour was actually heard (5 min, 30 min, the end),
   // so the owner can see which one people listen to. Counts real playing time; skipping ahead adds nothing.
+  // (While the ad plays in the same player, nothing is counted: data-ad is set.)
   document.querySelectorAll('video[src^="/meditations/play/"]').forEach((v) => {
     const [, , , t, e] = v.getAttribute('src').split('/');
     let heard = 0, last = null;
@@ -48,6 +109,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     };
     v.addEventListener('timeupdate', () => {
+      if (v.dataset.ad) { last = null; return; }
       const now = v.currentTime;
       if (last !== null && !v.paused && now > last && now - last < 2) heard += now - last;
       last = now;
@@ -55,7 +117,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (heard >= 1800) note('m30');
     });
     v.addEventListener('seeking', () => { last = null; });
-    v.addEventListener('ended', () => { if (v.duration && heard >= v.duration / 2) note('end'); });
+    v.addEventListener('ended', () => { if (!v.dataset.ad && v.duration && heard >= v.duration / 2) note('end'); });
   });
 
   const bar = document.getElementById('stickybar');
