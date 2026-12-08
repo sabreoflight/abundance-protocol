@@ -185,7 +185,12 @@ function requireAdmin(req, res, next) {
   res.set({ 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow' });
   const m = String(req.headers.authorization || '').match(/^Basic\s+(.+)$/i);
   const pass = m ? Buffer.from(m[1], 'base64').toString('utf8').replace(/^[^:]*:/, '') : '';
-  if (m && crypto.timingSafeEqual(sha(pass), sha(config.ADMIN_PASSWORD))) return next();
+  if (m && crypto.timingSafeEqual(sha(pass), sha(config.ADMIN_PASSWORD))) {
+    // This browser is the owner's: its visits are kept apart from the real ones (renewed each time the page is opened).
+    res.cookie(traffic.OWNER_COOKIE, '1', { maxAge: 365 * 864e5, path: '/', sameSite: 'lax', httpOnly: true, secure: config.SECURE_COOKIES });
+    try { traffic.markOwner(req); } catch (e) { console.error('[traffic owner]', e.message); }
+    return next();
+  }
   res.set('WWW-Authenticate', 'Basic realm="Mission Abundance admin", charset="UTF-8"').status(401).send('Password required.');
 }
 app.get('/admin/traffic', adminLimit, requireAdmin, (req, res) => {

@@ -516,6 +516,22 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     r = await visit('/admin/traffic?days=30', basic('test-admin-pw')); html = await r.text(); await settle();
     ok(r.status === 200 && html.includes('Where visitors came from') && html.includes('TikTok') && html.includes('$19 CAD') && r.headers.get('cache-control').includes('no-store'), 'traffic page shows sources and sales');
     ok(count() === before, 'viewing the traffic page is not counted as a visit');
+    const me = (r.headers.get('set-cookie') || '').split(/,(?=\s*\w+=)/).find((c) => c.trim().startsWith('ma_me=1')) || '';
+    ok(/Max-Age=31536000/i.test(me) && /HttpOnly/i.test(me), "the traffic page marks this browser as the owner's for a year");
+    // The owner's phone: a visit first, then the traffic page, then more visits. An outside visitor alongside.
+    const phone = { 'cf-connecting-ip': '198.51.100.9' }, owned = () => db.prepare('SELECT COUNT(*) n FROM visits WHERE owner = 1').get().n;
+    const ext0 = traffic.report(1).totals.views, own0 = owned();
+    await visit('/', phone); await settle();
+    ok(traffic.report(1).totals.views === ext0 + 1, 'before the traffic page is opened on it, the phone looks like an outside visitor');
+    await visit('/admin/traffic?days=1', { ...basic('test-admin-pw'), ...phone }); await settle();
+    ok(owned() === own0 + 1 && traffic.report(1).totals.views === ext0, "opening the traffic page moves that phone's earlier visit today to the owner's line");
+    await visit('/', { ...phone, cookie: 'ma_me=1' }); await visit('/', { cookie: 'ma_me=1', 'cf-connecting-ip': '192.0.2.44' }); await settle();
+    ok(owned() === own0 + 3 && traffic.report(1).totals.views === ext0, "the owner's browsers are recorded as the owner's, on any network, and left out of every number");
+    await visit('/', { 'cf-connecting-ip': '203.0.113.77' }); await settle();
+    const rep1 = traffic.report(1);
+    ok(rep1.totals.views === ext0 + 1 && rep1.own.views === own0 + 3, 'outside visitors are still counted, and the owner total is reported apart');
+    html = await (await visit('/admin/traffic?days=1', basic('test-admin-pw'))).text();
+    ok(html.includes('Your own visits are not in any number on this page'), 'the traffic page says your own visits are left out, and how many');
     config.ADMIN_PASSWORD = '';
     r = await visit('/terms'); ok((await r.text()).includes('Visit counts:'), 'terms explain the visit counts');
   }
