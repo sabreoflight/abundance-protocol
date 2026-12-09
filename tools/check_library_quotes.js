@@ -1,24 +1,44 @@
 // Checks that every quotation in the library guides appears word for word in its public-domain source text.
 // Usage: node tools/check_library_quotes.js   (exit 1 on any miss; the smoke test runs it too)
-// Checked: each chapter `quote`, the Certain Way quote, keepLeave.certainty, and every “curly-quoted” phrase in our
-// own summaries, except the phrases in NOT_QUOTES (our words in quote marks, not Wattles').
+// For each guide: every chapter/lesson `quote` must sit in THAT chapter of the source; section quotes, the Certain Way
+// quote and keepLeave.certainty must be in the book; every “curly-quoted” phrase in our own prose must be in the book,
+// except NOT_QUOTES and the guide's `notQuotes` (other people's words); and every `absent` line must NOT be in it.
 const fs = require('fs');
 const path = require('path');
-const GUIDES = [{ file: 'the-science-of-getting-rich.js', source: 'the-science-of-getting-rich.gutenberg-59844.txt' }];
+const WORDS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen'];
+const GUIDES = [
+  { file: 'the-science-of-getting-rich.js', source: 'the-science-of-getting-rich.gutenberg-59844.txt', split: /\nCHAPTER ([IVXL]+)\. / },
+  // The 1928 scan is OCR: lesson headings sit alone on a line ("Lesson  Two"), keyed here by number.
+  { file: 'the-law-of-success.js', source: 'the-law-of-success.archive-1928.txt',
+    split: new RegExp(`\nLesson[ \t]+(${WORDS.join('|')})[ \t]*\n`), key: (w) => String(WORDS.indexOf(w) + 1) },
+];
 const NOT_QUOTES = new Set(['the book that inspired *The Secret*']);
-const norm = (s) => s.replace(/[_*]/g, '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/--/g, '—').replace(/\s+/g, ' ').trim().toLowerCase();
+// Matching ignores what OCR and typesetting vary: page-number lines, words broken across lines (¬), quote marks and
+// apostrophes, the kind of dash, spaces before punctuation, case and spacing.
+const norm = (s) => s.replace(/\r\n/g, '\n').replace(/^[ \t]*-[ \t]*[0-9ivxl]+[ \t]*-[ \t]*$/gim, ' ').replace(/¬\s*/g, '')
+  .replace(/[_*]/g, '').replace(/["'‘’“”]/g, '').replace(/\s*(--|[—–-])\s*/g, '-').replace(/\s+([,.;:!?])/g, '$1')
+  .replace(/\s+/g, ' ').trim().toLowerCase();
+const clip = (q) => norm(q).replace(/[.,;:]$/, '');
 function check() {
   const misses = [];
   for (const g of GUIDES) {
     const guide = require(path.join(__dirname, '..', 'content', 'library', g.file));
-    const src = norm(fs.readFileSync(path.join(__dirname, '..', 'content', 'library', 'sources', g.source), 'utf8'));
-    const quotes = [...guide.chapters.map((c) => c.quote), guide.certainWay.quote.text, guide.keepLeave.certainty];
-    const prose = JSON.stringify([guide.intro, guide.oneParagraph, guide.certainWay, guide.secret, guide.chapters.map((c) => c.sum), guide.keepLeave, guide.faq]);
-    for (const m of prose.matchAll(/“([^”]+)”/g)) if (!NOT_QUOTES.has(m[1])) quotes.push(m[1]);
-    for (const q of quotes) {
-      const n = norm(q).replace(/[.,;:]$/, '');
-      if (!src.includes(n)) misses.push(`${g.file}: ${q}`);
-    }
+    const raw = fs.readFileSync(path.join(__dirname, '..', 'content', 'library', 'sources', g.source), 'utf8').replace(/\r\n/g, '\n');
+    const src = norm(raw);
+    // Chapter by chapter: each chapter quote must be inside its own chapter.
+    const parts = raw.split(g.split); const chap = {};
+    for (let i = 1; i < parts.length - 1; i += 2) { const k = g.key ? g.key(parts[i]) : parts[i]; chap[k] = (chap[k] || '') + ' ' + norm(parts[i + 1]); }
+    for (const c of guide.chapters) if (!(chap[c.n] || '').includes(clip(c.quote))) misses.push(`${g.file}: not in chapter ${c.n}: ${c.quote}`);
+    const quotes = [];
+    if (guide.certainWay) quotes.push(guide.certainWay.quote.text);
+    if (guide.keepLeave.certainty) quotes.push(guide.keepLeave.certainty);
+    for (const s of guide.sections || []) if (s.quote) quotes.push(s.quote.text);
+    const skip = new Set([...NOT_QUOTES, ...(guide.notQuotes || [])]);
+    const prose = JSON.stringify([guide.intro, guide.oneParagraph, guide.certainWay, guide.secret, (guide.sections || []).map((s) => [s.h2, s.paras]),
+      guide.chapters.map((c) => c.sum), guide.keepLeave, guide.faq, guide.living]);
+    for (const m of prose.matchAll(/“([^”]+)”/g)) if (!skip.has(m[1])) quotes.push(m[1]);
+    for (const q of quotes) if (!src.includes(clip(q))) misses.push(`${g.file}: ${q}`);
+    for (const a of guide.absent || []) if (src.includes(clip(a))) misses.push(`${g.file}: marked absent, but it IS in the book: ${a}`);
   }
   return misses.concat(checkQuotesPage());
 }
@@ -37,7 +57,7 @@ function checkQuotesPage() {
   const page = require(path.join(__dirname, '..', 'content', 'library', 'wallace-wattles-quotes.js'));
   const books = {};
   for (const [k, b] of Object.entries(page.books)) books[k] = chaptersOf(k, b.source);
-  const n = (q) => norm(q).replace(/[.,;:]$/, '');
+  const n = clip;
   const inChapter = (q, book, ch, label) => {
     if (!books[book]) return misses.push(`quotes page: unknown book ${book}: ${q}`);
     if (!page.chapterTitles[book] || !page.chapterTitles[book][ch]) misses.push(`quotes page: no chapter title for ${book} ${ch}`);

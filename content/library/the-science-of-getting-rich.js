@@ -20,6 +20,13 @@ module.exports = {
     'More than a century later it is still in print, still quoted, and still searched for, partly because Rhonda Byrne credits it as the spark behind *The Secret*. Below is the whole book in plain language, chapter by chapter, with a short line from each chapter in Wattles’ own words.',
   ],
   oneParagraph: 'Wattles believed that everything is made from one living, thinking substance, and that a clear picture held in the mind, with faith and gratitude, sets that substance moving toward you. But he insisted thought is only half of it. You must also act: today, where you are, in the work you already have, doing each thing well, and giving every person more in value than you take in money. Above all, you are to create rather than compete, so that your gain leaves everyone around you better off too.',
+  // For the shared guide template (lib/library.js guidePage).
+  h1: 'The Science of Getting Rich, <em>explained.</em>',
+  ogTitle: 'The Science of Getting Rich, explained',
+  book: { name: 'The Science of Getting Rich', year: '1910', author: 'Wallace D. Wattles' },
+  source: { name: 'Project Gutenberg', url: 'https://www.gutenberg.org/ebooks/59844' },
+  via: 'lib-sogr',
+  cta: { h2: 'Practise it, a few quiet minutes at a time.', p: 'Mission Abundance turns the part of Wattles that holds up into a daily practice: gratitude, a clear picture of what you want, and one small action, every morning. Start with an hour of calm, free.' },
   certainWay: {
     lead: 'The phrase “the Certain Way” is the heart of the book. Wattles noticed that people in the same town, the same trade and with the same talents get very different results, and concluded that what separates them is how they think and act. His Certain Way has two halves:',
     think: [

@@ -1,10 +1,10 @@
 // Small enhancements: discourage saving protected videos, confirm matching passwords,
 // and show a slim buy bar on phones once the hero's button has scrolled away.
 // After a tagged visit (missionabundance.ca/ig lands on /?src=ig), the server has already counted
-// the source, so tidy the address bar back to the plain page.
-if (/[?&](src|via|utm_[a-z]+)=/.test(location.search)) {
+// the source, so tidy the address bar back to the plain page. utm_* tags stay: Google Analytics reads them.
+if (/[?&](src|via)=/.test(location.search)) {
   const u = new URL(location.href);
-  for (const k of [...u.searchParams.keys()]) if (k === 'src' || k === 'via' || k.startsWith('utm_')) u.searchParams.delete(k);
+  for (const k of [...u.searchParams.keys()]) if (k === 'src' || k === 'via') u.searchParams.delete(k);
   history.replaceState(history.state, '', u.pathname + u.search + u.hash);
 }
 
