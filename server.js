@@ -96,7 +96,9 @@ if (!config.PROD) app.use((req, res, next) => {
   if (pricing.CODES[c]) { res.cookie('ma_cur', c, { path: '/', sameSite: 'lax' }); req.cookies.ma_cur = c; }
   next();
 });
-app.use(express.static(path.join(__dirname, 'public'), { maxAge: '7d', index: false }));
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: '7d', index: false,
+  // robots.txt changes with policy, so Cloudflare and crawlers may keep it an hour, not a week.
+  setHeaders: (res, file) => { if (path.basename(file) === 'robots.txt') res.set('Cache-Control', 'public, max-age=3600'); } }));
 // Visits and where they came from (public pages only; never members' pages). See lib/traffic.js.
 app.use(traffic.shortLink); // missionabundance.ca/ig, /tt, /yt, /fb … → /?src=…
 app.use(traffic.track);
@@ -141,11 +143,14 @@ app.use(meditations);
 app.get('/', (req, res) => res.send(views.sales({ user: req.user, canceled: req.query.canceled === '1', price: pricing.labels(pricing.currencyFor(req)) })));
 for (const key of ['terms', 'refund', 'disclaimer']) app.get(`/${key}`, (req, res) => res.send(views.legalPage(key, req.user)));
 app.get('/healthz', (_req, res) => res.json({ ok: true }));
+// The library: free guides to the public-domain books behind the Protocol (lib/library.js).
+const library = require('./lib/library');
+app.get('/library/:slug', (req, res, next) => (library.guideSlugs().includes(req.params.slug) ? res.send(library.guidePage(req.params.slug, req.user)) : next()));
 // Sitemap for search engines: the public pages only (named in public/robots.txt).
 app.get('/sitemap.xml', (_req, res) => {
   let tracks = [];
   try { tracks = meditations.catalog().filter((t) => t.seo).map((t) => `/meditations/${t.slug}`); } catch { /* no catalog */ }
-  const urls = ['/', '/meditations', ...tracks, '/terms', '/refund', '/disclaimer'];
+  const urls = ['/', '/meditations', ...tracks, ...library.guideSlugs().map((s) => `/library/${s}`), '/terms', '/refund', '/disclaimer'];
   res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url><loc>${config.SITE_URL}${u}</loc></url>`).join('\n')}

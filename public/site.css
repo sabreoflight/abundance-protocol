@@ -337,3 +337,25 @@ input[readonly]{color:var(--soft)}
 .med-quick .med-consent{margin:12px 0 0;color:var(--dim);font-size:12.5px;line-height:1.45}
 .med-quick-or{margin:14px 0 0;color:var(--soft)}
 @media (max-width:520px){.med-quick{padding:18px 16px}.med-quick-form .btn{flex:1 1 100%}}
+/* Library guides (/library/...) */
+.lib-hero .eyebrow{color:var(--gold)}
+.lib-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:22px 0 10px}
+.lib-facts div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.lib-facts dt{font:700 11px var(--body);letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+.lib-facts dd{margin:4px 0 0;color:var(--ink);font-size:15px}
+.lib h2{margin-top:56px}.lib h3{font:400 26px/1.2 var(--display);letter-spacing:0;text-transform:none;color:var(--ink);margin:6px 0 10px}
+.lib ul{color:var(--soft);padding-left:1.2em}.lib li{margin:6px 0}
+.lib-toc{display:block;background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
+.lib-toc ol{margin:8px 0 0;padding-left:1.3em}.lib-toc li{margin:4px 0}
+.lib-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.lib-cols>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.lib .lib-cols h3{font-size:21px;color:var(--gold)}
+.lib-hero{padding-bottom:10px}
+.lib-quote{margin:18px 0;padding:6px 0 6px 18px;border-left:3px solid var(--gold)}
+.lib-quote p{font:italic 400 20px/1.45 var(--display);color:var(--ink)!important;margin:0}
+.lib-quote cite{display:block;margin-top:6px;font:700 11px var(--body);letter-spacing:.2em;text-transform:uppercase;color:var(--dim);font-style:normal}
+.lib-chlist{columns:2;column-gap:28px;color:var(--soft);padding-left:1.4em}.lib-chlist li{break-inside:avoid}
+@media (max-width:560px){.lib-chlist{columns:1}}
+.lib-ch{border-top:1px solid var(--line);padding-top:22px;margin-top:26px;scroll-margin-top:80px}
+.lib h2[id]{scroll-margin-top:80px}
+.lib-next .btn{margin:6px 8px 0 0}

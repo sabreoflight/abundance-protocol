@@ -102,6 +102,15 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
   r = await req('/media/preview-lesson-2-v2.mp4', { headers: { range: 'bytes=0-99' } }); ok(r.status === 206, 'free preview lesson is public');
   r = await req('/og.jpg'); ok(r.status === 200 && r.headers.get('content-type').includes('image'), 'share image served');
   for (const p of ['/terms', '/refund', '/disclaimer', '/login', '/forgot']) { r = await req(p); ok(r.status === 200, `${p} renders`); }
+  // Search (2026-12-08/09): sitemap, robots, canonicals, the meditation pages and the library guide.
+  r = await req('/sitemap.xml'); { const sm = await r.text(); ok(r.status === 200 && sm.includes('/meditations/theta</loc>') && sm.includes('/library/the-science-of-getting-rich</loc>') && !sm.includes('/app'), 'sitemap lists the public pages only'); }
+  r = await req('/robots.txt'); { const rb = await r.text(); ok(rb.includes('User-agent: GPTBot') && rb.includes('Sitemap:') && r.headers.get('cache-control') === 'public, max-age=3600', 'robots.txt blocks trainers, names the sitemap, caches for an hour'); }
+  ok(home.includes('rel="canonical"') && home.includes('application/ld+json'), 'home page has a canonical URL and structured data');
+  r = await req('/meditations/delta'); { const md = await r.text(); ok(r.status === 200 && md.includes('2.5 Hz') && md.includes('"VideoObject"') && md.includes("we don't promise"), 'each meditation has its own page, with what is in it and no promises'); }
+  r = await req('/library/the-science-of-getting-rich'); { const lg = await r.text(); ok(r.status === 200 && (lg.match(/class="lib-ch"/g) || []).length === 17 && lg.includes('"FAQPage"'), 'the Science of Getting Rich guide has all 17 chapters'); }
+  r = await req('/library/nothing-here'); ok(r.status === 404, 'unknown library pages are 404');
+  ok(require('./check_library_quotes').check().length === 0, 'every library quote matches the public-domain source word for word');
+  r = await req('/login'); ok((await r.text()).includes('noindex'), 'sign-in page is kept out of search');
   r = await req('/app'); ok(r.status === 303 && r.headers.get('location').startsWith('/login'), 'course area requires sign-in');
   r = await req('/media/lesson/the-foundation'); ok(r.status === 303, 'lesson video is protected');
   r = await req('/download/worksheet_ep0_the_foundation.pdf'); ok(r.status === 303, 'downloads are protected');
