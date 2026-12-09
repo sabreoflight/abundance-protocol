@@ -147,6 +147,7 @@ app.get('/healthz', (_req, res) => res.json({ ok: true }));
 const library = require('./lib/library');
 app.get('/library', (req, res) => res.send(library.indexPage(req.user)));
 app.get('/abundance-frequencies', (req, res) => res.send(library.frequenciesPage(req.user, meditations.catalog())));
+app.get(`/library/${library.quotesSlug}`, (req, res) => res.send(library.quotesPage(req.user)));
 app.get('/library/:slug', (req, res, next) => (library.guideSlugs().includes(req.params.slug) ? res.send(library.guidePage(req.params.slug, req.user)) : next()));
 // Sitemap for search engines: the public pages only (named in public/robots.txt).
 app.get('/sitemap.xml', (_req, res) => {

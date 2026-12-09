@@ -22,6 +22,16 @@ document.addEventListener('DOMContentLoaded', () => {
     confirm.addEventListener('input', check);
   }
 
+  // Library quotes: "Copy" puts the quote and its credit on the clipboard.
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('button.q-copy');
+    if (!b || !navigator.clipboard) return;
+    navigator.clipboard.writeText(b.dataset.copy).then(() => {
+      b.textContent = 'Copied';
+      setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+    }).catch(() => {});
+  });
+
   // Daily Mission: until the member picks a time zone, use the browser's (so Day 1 and the
   // morning email follow their own clock). Runs once; the server then marks it as set.
   const probe = document.querySelector('[data-tz-auto]');

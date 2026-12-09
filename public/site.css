@@ -367,3 +367,24 @@ input[readonly]{color:var(--soft)}
 .freq-bands{width:100%;min-width:0;border-collapse:collapse;margin:10px 0}.freq-bands th,.freq-bands td{padding:8px 6px}
 .lib-more li,.lib-sources li{margin:6px 0}.lib-sources{font-size:14px}
 .lib .note{margin-top:0}
+/* Wattles quotes page */
+.lib .lib-ch>h2{margin-top:0}
+.wq footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+.wq footer cite{margin-top:0;line-height:1.6}
+.wq cite a{color:var(--dim);text-decoration:underline;text-underline-offset:3px}
+.wq cite a:hover{color:var(--gold)}
+.q-copy{flex:none;background:transparent;border:1px solid var(--line);color:var(--soft);border-radius:999px;padding:5px 12px;font:600 12px var(--body);cursor:pointer}
+.q-copy:hover,.q-copy:focus-visible{border-color:var(--gold);color:var(--gold)}
+.wq-check{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:14px 0}
+.wq-check p{margin:6px 0}
+.wq-said{font:italic 400 19px/1.45 var(--display);color:var(--ink)}
+.wq-verdict{display:inline-block;font:700 11px var(--body);letter-spacing:.18em;text-transform:uppercase;border-radius:999px;padding:4px 10px}
+.wq-verdict.real{background:rgba(111,211,200,.12);color:var(--teal)}
+.wq-verdict.missing{background:rgba(243,198,165,.12);color:var(--warn)}
+.wq-src{display:block;font:700 11px/1.6 var(--body);letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+.wq-src a{color:var(--dim)}
+/* Guide: where a chapter goes further in the course */
+.lib-course{margin:14px 0 0;padding:10px 14px;background:var(--deep);border:1px solid var(--line);border-radius:10px;color:var(--soft);font-size:15px}
+.lib-course .eyebrow{display:inline;color:var(--gold);margin-right:4px}
+.lib-lessons{columns:2;column-gap:28px;color:var(--soft);padding-left:1.4em}.lib-lessons li{break-inside:avoid}
+@media (max-width:560px){.lib-lessons{columns:1}}

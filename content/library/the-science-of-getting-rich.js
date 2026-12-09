@@ -110,6 +110,22 @@ module.exports = {
     ],
     certainty: 'for the science herein applied is an exact science, and failure is impossible.',
   },
+  // Where each chapter goes further in the course: chapter numeral -> [lesson number, what the lesson adds].
+  // Titles come from content/course.json, so a renamed lesson stays in step. Name what a lesson covers, never how its practice works.
+  courseLinks: {
+    V: [1, 'starts here: the move from the competitive plane to the creative one.'],
+    VI: [6, 'takes use value into everyday life, with five ways to give that have nothing to do with money.'],
+    VII: [2, 'turns gratitude into a daily habit, the bridge from feeling lack.'],
+    VIII: [3, 'turns the picture into a written practice you keep for a week.'],
+    XII: [5, 'is about making each day complete, one thing at a time.'],
+    XIII: [7, 'is about noticing hurry and acting calmly without going passive.'],
+    XIV: [4, 'gives you a three-step practice for the moment comparison creeps in.'],
+    XVII: [8, 'puts all of it into five guided minutes each morning, with a 30-day tracker.'],
+  },
+  living: [
+    'This guide tells you what Wattles said. Knowing it is the easy part; the hard part is remembering it on an ordinary Tuesday.',
+    'That is what Mission Abundance is for. **The Abundance Protocol** is eight calm video lessons, inspired by this book, each with a worksheet and one practice to try. **The Daily Mission** then brings one step into each morning, at the time you choose.',
+  ],
   faq: [
     ['Is The Science of Getting Rich free to read?', 'Yes. It was published in 1910 and is in the public domain. You can read or download the full text free from Project Gutenberg (eBook #59844).'],
     ['How long is The Science of Getting Rich?', 'It’s short: 17 chapters and about 22,000 words. Most people can read it in an afternoon or two.'],
