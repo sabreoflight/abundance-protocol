@@ -1,6 +1,167 @@
+# robots.txt - missionabundance.ca
+#
+# Policy: search engines and AI retrieval agents are welcome.
+# AI training crawlers are not.
+#
+# Retrieval agents fetch a page to answer a person's live question and cite
+# the source, which is how people find the free meditations and the Protocol.
+# Training crawlers take the pages to train a model and send nothing back,
+# so they are blocked.
+#
+# NOTE ON STRUCTURE: a crawler obeys only its own most-specific User-agent
+# group and ignores the "*" group entirely. Bots are therefore named below
+# ONLY to block them. Allowed crawlers are listed in comments, not in groups,
+# so that they keep the site-wide rules in the "*" group.
+#
+# Content signals (Cloudflare / IETF proposal). Restrictions expressed here
+# are express reservations of rights under Article 4 of EU Directive 2019/790.
+#   search   = building a search index, returning links and short excerpts
+#   ai-input = using content to ground or answer a live query
+#   ai-train = training or fine-tuning AI models
+
+
+# ---------------------------------------------------------------
+# Default - applies to every crawler not named below
+# ---------------------------------------------------------------
+# Explicitly welcome, and covered by this group:
+#   Search:    Googlebot, Googlebot-Image, Googlebot-Video, Bingbot, Applebot, DuckDuckBot
+#   Retrieval: OAI-SearchBot, ChatGPT-User        (OpenAI)
+#              Claude-SearchBot, Claude-User      (Anthropic)
+#              PerplexityBot, Perplexity-User     (Perplexity)
+#              DuckAssistBot                      (DuckDuckGo)
+#              MistralAI-User                     (Mistral)
+#              Google-CloudVertexBot              (Vertex grounding)
+
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Allow: /
+
+# Members' pages, sign-in links and paid media - private, nothing to index.
 Disallow: /app
 Disallow: /account
 Disallow: /media/lesson
 Disallow: /download
 Disallow: /audio
+Disallow: /admin
+Disallow: /meditations/unlock
+Disallow: /meditations/library
+Disallow: /meditations/unsubscribe
+Disallow: /meditations/sent
+
+
+# ---------------------------------------------------------------
+# AI training crawlers - blocked
+# Remove an entry here if you decide reach matters more than control.
+# ---------------------------------------------------------------
+
+# OpenAI
+User-agent: GPTBot
+Content-Signal: ai-train=no
+Disallow: /
+
+# Anthropic (ClaudeBot is the trainer; anthropic-ai and Claude-Web are legacy)
+User-agent: ClaudeBot
+Content-Signal: ai-train=no
+Disallow: /
+
+User-agent: anthropic-ai
+Content-Signal: ai-train=no
+Disallow: /
+
+User-agent: Claude-Web
+Content-Signal: ai-train=no
+Disallow: /
+
+# Google / Apple AI-training opt-out tokens.
+# These are policy signals, not crawlers. Blocking them does not affect
+# Googlebot or Applebot, which remain allowed above.
+User-agent: Google-Extended
+Content-Signal: ai-train=no
+Disallow: /
+
+User-agent: Applebot-Extended
+Content-Signal: ai-train=no
+Disallow: /
+
+# Meta
+User-agent: meta-externalagent
+Content-Signal: ai-train=no
+Disallow: /
+
+User-agent: Meta-ExternalAgent
+Content-Signal: ai-train=no
+Disallow: /
+
+User-agent: Meta-ExternalFetcher
+Content-Signal: ai-train=no
+Disallow: /
+
+User-agent: FacebookBot
+Content-Signal: ai-train=no
+Disallow: /
+
+# Common Crawl - the dataset most training corpora are built from
+User-agent: CCBot
+Content-Signal: ai-train=no
+Disallow: /
+
+# ByteDance
+User-agent: Bytespider
+Content-Signal: ai-train=no
+Disallow: /
+
+# Amazon
+User-agent: Amazonbot
+Content-Signal: ai-train=no
+Disallow: /
+
+# Other dataset and scraping crawlers
+User-agent: Diffbot
+Content-Signal: ai-train=no
+Disallow: /
+
+User-agent: Omgilibot
+Content-Signal: ai-train=no
+Disallow: /
+
+User-agent: Omgili
+Content-Signal: ai-train=no
+Disallow: /
+
+User-agent: Timpibot
+Content-Signal: ai-train=no
+Disallow: /
+
+User-agent: ImagesiftBot
+Content-Signal: ai-train=no
+Disallow: /
+
+User-agent: AI2Bot
+Content-Signal: ai-train=no
+Disallow: /
+
+User-agent: PanguBot
+Content-Signal: ai-train=no
+Disallow: /
+
+User-agent: cohere-ai
+Content-Signal: ai-train=no
+Disallow: /
+
+User-agent: cohere-training-data-crawler
+Content-Signal: ai-train=no
+Disallow: /
+
+User-agent: Webzio-Extended
+Content-Signal: ai-train=no
+Disallow: /
+
+User-agent: Scrapy
+Content-Signal: ai-train=no
+Disallow: /
+
+
+# ---------------------------------------------------------------
+# Sitemap
+# ---------------------------------------------------------------
+Sitemap: https://missionabundance.ca/sitemap.xml

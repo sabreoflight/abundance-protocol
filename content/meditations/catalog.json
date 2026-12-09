@@ -1,5 +1,5 @@
 {
- "_about": "The free meditations (/meditations). Files live in this folder. free = the edition with a quiet spoken reminder every five minutes (public); clean = no reminders, for listeners who unlock with their email (and for members); audio = the clean edition as sound only. 'inside' lists only what is measurably in the audio: no promised effects.",
+ "_about": "The free meditations (/meditations). Files live in this folder. free = the edition with a quiet spoken reminder every five minutes (public); clean = no reminders, for listeners who unlock with their email (and for members); audio = the clean edition as sound only. 'inside' lists only what is measurably in the audio: no promised effects. published/band/seo feed the per-meditation pages (/meditations/<slug>): title tag, description, opening paragraph. Keep them to what is in the recording.",
  "tracks": [
   {
    "slug": "theta",
@@ -8,11 +8,22 @@
    "length": "1 hour",
    "when": "Any quiet hour of the day",
    "blurb": "A few minutes of gentle guidance into gratitude, for the day, for the people in it, and for yourself. Then an hour of slow, warm sound to rest in.",
-   "inside": ["A 6 Hz binaural beat: 132 Hz in the left ear, 138 Hz in the right", "A 528 Hz tone inside a slow drone", "Warm analog pads, tuned to A = 444 Hz"],
+   "inside": [
+    "A 6 Hz binaural beat: 132 Hz in the left ear, 138 Hz in the right",
+    "A 528 Hz tone inside a slow drone",
+    "Warm analog pads, tuned to A = 444 Hz"
+   ],
    "free": "theta-free.mp4",
    "clean": "theta-clean.mp4",
    "audio": "theta-clean.m4a",
-   "poster": "theta.jpg"
+   "poster": "theta.jpg",
+   "published": "2026-12-07",
+   "band": "theta",
+   "seo": {
+    "title": "Free 1-Hour Theta Meditation for Gratitude · 6 Hz Binaural Beat, 528 Hz",
+    "desc": "A free one-hour guided gratitude meditation: a few minutes of gentle guidance, then an hour of warm sound with a 6 Hz theta binaural beat and a 528 Hz tone.",
+    "lead": "A free one-hour guided theta meditation for gratitude. A few minutes of gentle guidance at the start, then an hour of slow, warm sound with a 6 Hz binaural beat and a 528 Hz tone. Put on headphones and let the hour be yours."
+   }
   },
   {
    "slug": "delta",
@@ -21,11 +32,22 @@
    "length": "1 hour",
    "when": "In bed, lights out",
    "blurb": "Let the day go, find one good moment in it, and say thank you. Then soft, breathing waves of sound carry you toward sleep, with no voice after the opening.",
-   "inside": ["A 2.5 Hz binaural beat: 110 Hz in the left ear, 112.5 Hz in the right", "Waves of sound that rise and fall six times a minute", "Low, soft strings"],
+   "inside": [
+    "A 2.5 Hz binaural beat: 110 Hz in the left ear, 112.5 Hz in the right",
+    "Waves of sound that rise and fall six times a minute",
+    "Low, soft strings"
+   ],
    "free": "delta-free.mp4",
    "clean": "delta-clean.mp4",
    "audio": "delta-clean.m4a",
-   "poster": "delta.jpg"
+   "poster": "delta.jpg",
+   "published": "2026-12-07",
+   "band": "delta",
+   "seo": {
+    "title": "Free 1-Hour Sleep Meditation · Delta Binaural Beats for Sleep",
+    "desc": "A free one-hour guided sleep meditation: let the day go with gratitude, then soft waves of sound with a 2.5 Hz delta binaural beat and no voice after the opening.",
+    "lead": "A free one-hour guided sleep meditation. Let the day go, find one good moment in it and say thank you. Then soft waves of sound with a 2.5 Hz delta binaural beat, and no voice after the opening, so nothing pulls you back up."
+   }
   },
   {
    "slug": "alpha",
@@ -34,11 +56,21 @@
    "length": "1 hour",
    "when": "Before the day begins",
    "blurb": "Three things you're grateful for and one intention for the day, then an hour of calm, clear strings to work, read or sit with.",
-   "inside": ["A 10 Hz binaural beat in the cello: 72 Hz in the left ear, 82 Hz in the right", "Long, symphonic strings, tuned to A = 432 Hz"],
+   "inside": [
+    "A 10 Hz binaural beat in the cello: 72 Hz in the left ear, 82 Hz in the right",
+    "Long, symphonic strings, tuned to A = 432 Hz"
+   ],
    "free": "alpha-free.mp4",
    "clean": "alpha-clean.mp4",
    "audio": "alpha-clean.m4a",
-   "poster": "alpha.jpg"
+   "poster": "alpha.jpg",
+   "published": "2026-12-07",
+   "band": "alpha",
+   "seo": {
+    "title": "Free 1-Hour Morning Gratitude Meditation · 10 Hz Alpha, 432 Hz Strings",
+    "desc": "A free one-hour morning meditation: three things you're grateful for and one intention, then calm strings tuned to A = 432 Hz with a 10 Hz alpha binaural beat.",
+    "lead": "A free one-hour morning gratitude meditation. Name three things you're grateful for and one intention for the day, then an hour of calm, clear strings, tuned to A = 432 Hz with a 10 Hz alpha binaural beat in the cello, to work, read or sit with."
+   }
   },
   {
    "slug": "forgive",
@@ -48,10 +80,21 @@
    "length": "1 hour",
    "when": "Whenever the old list gets loud",
    "blurb": "For the things you've never told anyone. Say them, then set them down, with one mantra for the hour: I forgive myself. I let it go. I begin again. Her voice returns every eight minutes, each time to one place it hurts: the heart, money, the body, faith, the dream you set down, and tomorrow.",
-   "inside": ["A 5 Hz binaural beat: 144 Hz in the left ear, 149 Hz in the right", "Warm glow pads and light strings, tuned to A = 432 Hz", "Soft star chimes, far back in the room"],
+   "inside": [
+    "A 5 Hz binaural beat: 144 Hz in the left ear, 149 Hz in the right",
+    "Warm glow pads and light strings, tuned to A = 432 Hz",
+    "Soft star chimes, far back in the room"
+   ],
    "clean": "forgive-clean.mp4",
    "audio": "forgive-clean.m4a",
-   "poster": "forgive.jpg"
+   "poster": "forgive.jpg",
+   "published": "2026-12-08",
+   "band": "theta",
+   "seo": {
+    "title": "Forgive Yourself: A One-Hour Self-Forgiveness Meditation",
+    "desc": "A one-hour guided self-forgiveness meditation with one mantra: I forgive myself. I let it go. I begin again. With a 5 Hz binaural beat. For Mission Abundance members.",
+    "lead": "A one-hour guided self-forgiveness meditation, for the things you've never told anyone. One mantra for the hour: I forgive myself. I let it go. I begin again. With a 5 Hz binaural beat under warm pads and light strings."
+   }
   }
  ]
 }

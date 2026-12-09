@@ -141,6 +141,17 @@ app.use(meditations);
 app.get('/', (req, res) => res.send(views.sales({ user: req.user, canceled: req.query.canceled === '1', price: pricing.labels(pricing.currencyFor(req)) })));
 for (const key of ['terms', 'refund', 'disclaimer']) app.get(`/${key}`, (req, res) => res.send(views.legalPage(key, req.user)));
 app.get('/healthz', (_req, res) => res.json({ ok: true }));
+// Sitemap for search engines: the public pages only (named in public/robots.txt).
+app.get('/sitemap.xml', (_req, res) => {
+  let tracks = [];
+  try { tracks = meditations.catalog().filter((t) => t.seo).map((t) => `/meditations/${t.slug}`); } catch { /* no catalog */ }
+  const urls = ['/', '/meditations', ...tracks, '/terms', '/refund', '/disclaimer'];
+  res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map((u) => `  <url><loc>${config.SITE_URL}${u}</loc></url>`).join('\n')}
+</urlset>
+`);
+});
 
 // ---------- Morning email: one-click stop (no sign-in) ----------
 // GET from the link in the email; POST from mail apps' own unsubscribe button (RFC 8058).

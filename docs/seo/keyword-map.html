@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mission Abundance · SEO research and keyword map</title>
+<style>
+:root{--bg:#0b1024;--panel:#0e1530;--line:#22306a;--ink:#e9ecf6;--dim:#a9b1cc;--gold:#f0c46a;--win:#7fd6a4;--mid:#f0c46a;--hard:#ef8f86}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:30px;margin:0 0 6px}h2{font-size:22px;margin:40px 0 10px;color:var(--gold)}h3{font-size:17px;margin:22px 0 6px}
+p{margin:8px 0}.dim{color:var(--dim)}a{color:var(--gold)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:14.5px;margin:8px 0}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}th{color:var(--dim);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.tw{overflow-x:auto}
+.v{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}
+.win{background:#173b2a;color:var(--win)}.mid{background:#3b3217;color:var(--mid)}.hard{background:#3b1d1b;color:var(--hard)}.live{background:#1c2a5c;color:#b9c6ff}
+code,.path{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:#060a18;border:1px solid var(--line);border-radius:6px;padding:1px 6px;word-break:break-all}
+ol li,ul li{margin:6px 0}
+.copy{background:var(--gold);color:#1a1405;border:0;border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer;font-size:13px;margin-left:6px}
+.src li{font-size:13.5px}
+</style></head><body><div class="wrap">
+
+<h1>SEO research and keyword map</h1>
+<p class="dim">missionabundance.ca · researched 2026-12-08 · fixes built and tested locally, <strong>not deployed</strong></p>
+
+<div class="card">
+<p><strong>The short version.</strong> Before today the site had almost nothing for search engines. There was no sitemap, no canonical tags and no structured data, and only 3 public pages carried keywords at all. Big phrases like "how to manifest money", "abundance mindset" and "money mindset" belong to magazines, Calm, MasterClass and the finance giants, so we can't win them head-on.</p>
+<p>Two areas are wide open:</p>
+<ol>
+<li><strong>The classic books our Daily Mission quotes.</strong> Searches like "the science of getting rich summary", "acres of diamonds summary" and "secret of the ages summary" return paywalled summary sites (Shortform, Blinkist) and Gutenberg's bare text. A free, honest, well-sourced guide can beat that.</li>
+<li><strong>Frequency and meditation searches.</strong> "Abundance frequency", "528 Hz" and "1 hour theta meditation" return Insight Timer tracks and tiny creators making claims we won't make. We have real one-hour recordings with the actual frequencies listed.</li>
+</ol>
+</div>
+
+<h2>1 · What I fixed today (in code, ready to deploy)</h2>
+<div class="tw"><table>
+<tr><th>Fix</th><th>What it does</th><th>File</th></tr>
+<tr><td>Sitemap</td><td><code>/sitemap.xml</code> lists the 9 public pages. It used to return 404.</td><td><span class="path">C:\Users\human\Documents\Sites\com_kennonvaughan\com_humanplanetmedia\abundance\server.js</span></td></tr>
+<tr><td>robots.txt</td><td>Your Wellness Naturally policy: search and AI retrieval agents (ChatGPT search, Claude, Perplexity) are welcome, training crawlers are blocked. It also names the sitemap and hides private sign-in pages.</td><td><span class="path">C:\Users\human\Documents\Sites\com_kennonvaughan\com_humanplanetmedia\abundance\public\robots.txt</span></td></tr>
+<tr><td>Canonical tags</td><td>Every public page names its one true URL, so <code>?src=tt</code> and <code>?via=…</code> links don't split rankings.</td><td rowspan="3"><span class="path">C:\Users\human\Documents\Sites\com_kennonvaughan\com_humanplanetmedia\abundance\lib\views.js</span></td></tr>
+<tr><td>Share previews</td><td>The <code>og:url</code> bug is fixed: every page used to say it was the home page. Each page now has its own share title.</td></tr>
+<tr><td>Structured data</td><td>The home page now describes Organization + WebSite + Course (based on <em>The Science of Getting Rich</em>, Wattles, 1910). Sign-in and other utility pages are marked noindex.</td></tr>
+<tr><td>Keyword titles</td><td>Home: <em>"Mission Abundance · A Daily Abundance Mindset Practice"</em>. Meditations: <em>"Free 1-Hour Guided Meditations: Sleep, Gratitude &amp; Binaural Beats"</em>. New descriptions on both.</td><td><span class="path">C:\Users\human\Documents\Sites\com_kennonvaughan\com_humanplanetmedia\abundance\lib\views.js</span><br><span class="path">C:\Users\human\Documents\Sites\com_kennonvaughan\com_humanplanetmedia\abundance\lib\meditations.js</span></td></tr>
+<tr><td><strong>4 new meditation pages</strong></td><td><code>/meditations/theta</code>, <code>/delta</code>, <code>/alpha</code> and <code>/forgive</code>. Each has the player, the email box, the real frequencies, an honest "About the frequencies" section that promises nothing, and video structured data so Google can show them in video results. The cards on <code>/meditations</code> now link to them.</td><td><span class="path">C:\Users\human\Documents\Sites\com_kennonvaughan\com_humanplanetmedia\abundance\lib\meditations.js</span><br><span class="path">C:\Users\human\Documents\Sites\com_kennonvaughan\com_humanplanetmedia\abundance\content\meditations\catalog.json</span></td></tr>
+</table></div>
+<p class="dim">Tested: smoke tests 232 + 109 passed, 0 failed. Every page was checked for title, canonical tag, noindex and valid JSON-LD. Phone screenshots of the new pages were checked.</p>
+
+<h2>2 · Things only you can do (10 minutes)</h2>
+<ol>
+<li><strong>Google Search Console:</strong> go to <a href="https://search.google.com/search-console">search.google.com/search-console</a>, Add property, choose <em>Domain</em>, and enter <code>missionabundance.ca</code>. Google gives you a TXT record. Add it in Cloudflare (DNS, Add record, type TXT, name <code>@</code>), then press Verify. Today the DNS has no Google or Bing verification at all.</li>
+<li>In Search Console, open Sitemaps, enter <code>sitemap.xml</code><button class="copy" data-c="sitemap.xml">Copy</button> and press Submit. <strong>Do this after deploy</strong>, since the sitemap only exists once the fixes are live.</li>
+<li><strong>Bing Webmaster Tools:</strong> go to <a href="https://www.bing.com/webmasters">bing.com/webmasters</a>, choose <em>Import from Google Search Console</em>, and you're done. Bing's index also feeds DuckDuckGo and some AI search tools.</li>
+<li><strong>Cloudflare, AI Crawl Control / "Manage robots.txt":</strong> make sure it is <em>off</em>, or it will replace our robots.txt with its own.</li>
+<li><strong>Cloudflare, Rules, Redirect Rules:</strong> <code>http://www.missionabundance.ca</code> takes two hops to reach the site. Add one rule: hostname equals <code>www.missionabundance.ca</code>, dynamic redirect to <code>concat("https://missionabundance.ca", http.request.uri.path)</code>, status 301, keep query string.</li>
+<li>Put <code>missionabundance.ca/tt</code>, <code>/ig</code>, <code>/yt</code> and <code>/fb</code> in each social bio. Those profile links are also the first outside links Google sees.</li>
+</ol>
+
+<h2>3 · Where we can win: the research</h2>
+<p class="dim">Verdicts come from who ranks on page one today. <span class="v win">WIN</span> means small or weak sites, or paywalled summaries. <span class="v mid">MAYBE</span> means mixed. <span class="v hard">HARD</span> means big media or health authorities.</p>
+
+<h3>The door: manifestation and the law of attraction</h3>
+<div class="tw"><table>
+<tr><th>Search</th><th>Who ranks today</th><th>Verdict</th><th>Our page</th></tr>
+<tr><td>how to manifest money · law of attraction money</td><td>Bustle, Nylon, mindbodygreen, Shortform, Woman&amp;Home, Jack Canfield, GoBankingRates</td><td><span class="v hard">HARD</span></td><td>Don't chase it. We reach it through the bridge page below.</td></tr>
+<tr><td>does manifestation work</td><td>Peloton, Psychology Today, Bustle, Vice, Glamour, theSkimm. The honest or skeptical angle ranks.</td><td><span class="v mid">MAYBE</span></td><td>New: <code>/does-manifestation-work</code>. An honest bridge from The Secret back to Wattles and practice.</td></tr>
+<tr><td>law of attraction for beginners</td><td>Medium, Vocal, SlideShare, Squarespace blogs, a few big names</td><td><span class="v mid">MAYBE</span></td><td>The same bridge page, with a beginners section.</td></tr>
+<tr><td>book that inspired the secret</td><td>Wikipedia, a Fox News radio piece, archive.org. The answer is Wattles. Collier's <em>Secret of the Ages</em> is also cited as an influence.</td><td><span class="v win">WIN</span></td><td>New: the Science of Getting Rich guide (below), with a section that answers it.</td></tr>
+</table></div>
+
+<h3>The middle: mindset, gratitude, affirmations</h3>
+<div class="tw"><table>
+<tr><th>Search</th><th>Who ranks today</th><th>Verdict</th><th>Our page</th></tr>
+<tr><td>abundance mindset · scarcity vs abundance mindset</td><td>Calm, MasterClass, BetterUp, WebMD, Psychology Today, Entrepreneur</td><td><span class="v hard">HARD</span></td><td>Home page title now carries "abundance mindset practice", for the long tail.</td></tr>
+<tr><td>how to change your money mindset</td><td>Ramsey, Kiplinger, Freddie Mac, SoFi, The Motley Fool</td><td><span class="v hard">HARD</span></td><td>Skip.</td></tr>
+<tr><td>abundance affirmations</td><td>Small blogs, Beliefnet, Goodreads, Insight Timer, Squarespace sites</td><td><span class="v win">WIN</span></td><td>New: <code>/abundance-affirmations</code>, built from Daily Mission lines (our own words plus public-domain quotes).</td></tr>
+<tr><td>gratitude practice daily</td><td>Mindful.org, Calm, PositivePsychology, Chopra</td><td><span class="v hard">HARD</span></td><td>Skip the head term. "Gratitude for abundance" (Chopra, Medium) is <span class="v mid">MAYBE</span>.</td></tr>
+</table></div>
+
+<h3>Frequencies and meditations (your "don't forget the frequencies")</h3>
+<div class="tw"><table>
+<tr><th>Search</th><th>Who ranks today</th><th>Verdict</th><th>Our page</th></tr>
+<tr><td>abundance frequency · 528 Hz / 888 Hz / 432 Hz abundance</td><td>Insight Timer tracks, Bandcamp, podcasts, Skool. All claims, no evidence.</td><td><span class="v win">WIN</span></td><td>New: <code>/abundance-frequencies</code>. What these numbers actually are, which ones are in our recordings, and no promises. It's the honest page in a field of hype.</td></tr>
+<tr><td>abundance meditation (guided)</td><td>Insight Timer, libsyn and Podbean podcasts, Buzzsprout</td><td><span class="v win">WIN</span></td><td><code>/meditations/theta</code> (gratitude) <span class="v live">BUILT</span>, plus the meditations page.</td></tr>
+<tr><td>1 hour sleep meditation free · delta binaural beats sleep</td><td>Insight Timer, Calm and Headspace blogs, Success.com, Sleep Foundation for the explainers</td><td><span class="v mid">MAYBE</span></td><td><code>/meditations/delta</code> <span class="v live">BUILT</span></td></tr>
+<tr><td>theta binaural beats meditation · 1 hour theta</td><td>Research papers, Psychology Today, Insight Timer</td><td><span class="v mid">MAYBE</span></td><td><code>/meditations/theta</code> <span class="v live">BUILT</span></td></tr>
+<tr><td>alpha binaural beats morning · 432 Hz morning meditation</td><td>Research papers, PopSci</td><td><span class="v mid">MAYBE</span></td><td><code>/meditations/alpha</code> <span class="v live">BUILT</span></td></tr>
+<tr><td>self forgiveness meditation · forgive yourself meditation</td><td>(not checked yet, next batch)</td><td>-</td><td><code>/meditations/forgive</code> <span class="v live">BUILT</span></td></tr>
+<tr><td>what are binaural beats · do binaural beats work</td><td>Healthline, WebMD, PopSci, The Conversation, Sleep Foundation</td><td><span class="v hard">HARD</span></td><td>Skip the head term. The honest note on every track page covers the question.</td></tr>
+</table></div>
+
+<h3>The center: the authors and books our Daily Mission quotes</h3>
+<p class="dim">This is where we are strongest. The summary SERPs are paywalls (Shortform, Blinkist, SuperSummary, getAbstract) plus raw Gutenberg text. A free, readable, well-sourced guide is genuinely better than what ranks. Public-domain works can be quoted. Hill's <em>Think and Grow Rich</em>, Proctor, Clear and Tracy are taught in our own words only.</p>
+<div class="tw"><table>
+<tr><th>Search</th><th>Who ranks today</th><th>Verdict</th><th>Our page (proposed)</th></tr>
+<tr><td>the science of getting rich summary (chapter by chapter)</td><td>Shortform (paywalled), Blinkist, Headway, SuperSummary, Readingraphics</td><td><span class="v win">WIN</span></td><td><code>/library/the-science-of-getting-rich</code>, all 17 chapters <strong>(build first)</strong></td></tr>
+<tr><td>wattles "certain way" meaning</td><td>Only Gutenberg, Wikipedia and Scribd copies</td><td><span class="v win">WIN</span></td><td>A section of the guide above.</td></tr>
+<tr><td>wallace wattles quotes</td><td>Goodreads and quote farms (unsourced)</td><td><span class="v mid">MAYBE</span></td><td><code>/library/wallace-wattles-quotes</code>, every quote with its chapter (we already have 15 checked).</td></tr>
+<tr><td>law of success 16 lessons</td><td>Wikipedia, lawshun, Elevate Society. No complete sourced list exists.</td><td><span class="v win">WIN</span></td><td><code>/library/the-law-of-success</code> (Hill 1928, public domain)</td></tr>
+<tr><td>secret of the ages summary (Collier)</td><td>BookRags and bookseller blurbs</td><td><span class="v win">WIN</span></td><td><code>/library/the-secret-of-the-ages</code></td></tr>
+<tr><td>acres of diamonds summary</td><td>Temple University, Gutenberg</td><td><span class="v win">WIN</span></td><td><code>/library/acres-of-diamonds</code></td></tr>
+<tr><td>emerson compensation summary</td><td>Wikipedia, Wikisource, Albert.io</td><td><span class="v win">WIN</span></td><td><code>/library/emerson-compensation</code></td></tr>
+<tr><td>the way to wealth summary (Franklin)</td><td>Shortform, getAbstract, HBS Library, SuperSummary</td><td><span class="v mid">MAYBE</span></td><td><code>/library/the-way-to-wealth</code></td></tr>
+<tr><td>as a man thinketh summary</td><td>Gutenberg, Wikipedia, Shortform, Blinkist</td><td><span class="v mid">MAYBE</span></td><td><code>/library/as-a-man-thinketh</code></td></tr>
+<tr><td>the game of life and how to play it summary (Shinn)</td><td>Gutenberg, Blinkist, SuperSummary, Wikipedia</td><td><span class="v mid">MAYBE</span></td><td><code>/library/the-game-of-life</code></td></tr>
+<tr><td>master key system summary (Haanel)</td><td>Audible blog, Wikipedia, Blinkist</td><td><span class="v mid">MAYBE</span></td><td><code>/library/the-master-key-system</code></td></tr>
+<tr><td>bob proctor paradigm explained</td><td>Nightingale, blogs, Shortform</td><td><span class="v mid">MAYBE</span></td><td>Ideas only: a short "paradigms" page in our own words, no quotes.</td></tr>
+</table></div>
+
+<h2>4 · Build order (my recommendation)</h2>
+<ol>
+<li><strong>Deploy today's fixes</strong>, then do section 2. Nothing ranks until Google can see it.</li>
+<li><strong>The Science of Getting Rich guide</strong> at <code>/library/the-science-of-getting-rich</code>. It's our core, it's public domain, and it answers three searches at once (summary, "certain way", "book that inspired The Secret"). Every quote gets checked against the Gutenberg text before it goes in.</li>
+<li><strong>The honest frequencies page</strong> at <code>/abundance-frequencies</code>. It links to all four meditation pages and turns the 528/888 Hz crowd into listeners.</li>
+<li><strong>Wattles quotes</strong>, then the <strong>Law of Success</strong> and <strong>Secret of the Ages</strong> guides, the weakest SERPs.</li>
+<li>One classic a week after that: Acres of Diamonds, Compensation, The Way to Wealth, As a Man Thinketh, The Game of Life, The Master Key System.</li>
+<li><strong>Does manifestation work?</strong> and <strong>abundance affirmations</strong> link everything together.</li>
+</ol>
+<p>Every guide ends the same way: the free meditations, then the Protocol. Each one is a door in.</p>
+
+<h3>One visible-copy decision for you</h3>
+<p>The meditations page H1 is <em>"It's time to treat yourself."</em> Google weighs the H1. I'd make it <em>"Free one-hour guided meditations"</em> and keep "It's time to treat yourself" as the line under it. I haven't changed it, because it's your voice.</p>
+
+<h2>5 · Guardrails (same as always)</h2>
+<ul>
+<li>No page promises manifestation, money, or what a frequency does to you. We list what's in the recording, and the honesty is part of the pitch.</li>
+<li>Quotes only from public-domain texts, checked against the source. Hill's <em>Think and Grow Rich</em>, Proctor, Clear and Tracy are taught in our own words.</li>
+<li>No fake scarcity: "while they're free" only when there's a real limit.</li>
+</ul>
+
+<h2>Sources</h2>
+<ul class="src">
+<li><a href="https://en.wikipedia.org/wiki/The_Science_of_Getting_Rich">The Science of Getting Rich (Wikipedia)</a> · <a href="https://gutenberg.org/ebooks/59844">Gutenberg text</a> · <a href="https://www.shortform.com/summary/the-science-of-getting-rich-summary-wallace-d-wattles">Shortform</a> · <a href="https://www.blinkist.com/en/books/the-science-of-getting-rich-en">Blinkist</a> · <a href="https://readingraphics.com/book-summary-the-science-of-getting-rich/9956">Readingraphics</a></li>
+<li><a href="https://en.wikipedia.org/wiki/The_Secret_(Byrne_book)">The Secret (Wikipedia)</a> · <a href="https://en.wikipedia.org/wiki/Robert_Collier_(author)">Robert Collier (Wikipedia)</a> · <a href="https://www.bookrags.com/studyguide-secret-of-the-ages/">BookRags: Secret of the Ages</a></li>
+<li><a href="https://en.wikipedia.org/wiki/The_Master_Key_System">The Master Key System (Wikipedia)</a> · <a href="https://www.audible.com/blog/summary-the-master-key-system-by-charles-f-haanel">Audible summary</a></li>
+<li><a href="https://en.wikipedia.org/wiki/The_Law_of_Success">The Law of Success (Wikipedia)</a> · <a href="https://lawshun.com/article/what-are-the-16-lessons-in-the-law-of-success">lawshun</a> · <a href="https://elevatesociety.com/law-of-success-summary-review/">Elevate Society</a></li>
+<li><a href="https://www.temple.edu/about/history-traditions/acres-diamonds">Temple: Acres of Diamonds</a> · <a href="https://gutenberg.org/ebooks/368">Gutenberg text</a></li>
+<li><a href="https://en.wikipedia.org/wiki/Compensation_(essay)">Compensation (Wikipedia)</a> · <a href="https://www.albert.io/blog/emerson-essays-compensation-93-segment-a-annotated.md">Albert.io</a></li>
+<li><a href="https://gutenberg.org/ebooks/43855">The Way to Wealth (Gutenberg)</a> · <a href="https://www.library.hbs.edu/way-to-wealth/highlights">HBS Library</a> · <a href="https://www.getabstract.com/en/summary/the-way-to-wealth/8882">getAbstract</a></li>
+<li><a href="https://en.wikipedia.org/wiki/As_a_Man_Thinketh">As a Man Thinketh (Wikipedia)</a> · <a href="https://en.wikipedia.org/wiki/The_Game_of_Life_(book)">The Game of Life (Wikipedia)</a> · <a href="https://www.gutenberg.org/ebooks/74878">Shinn on Gutenberg</a></li>
+<li><a href="https://www.goodreads.com/work/quotes/14950153">Goodreads: Wattles quotes</a> · <a href="https://www.nightingale.com/blogs/articles/bob-proctor-on-paradigms-and-why-they-control-your-results">Nightingale: Proctor on paradigms</a></li>
+<li><a href="https://www.sleepfoundation.org/noise-and-sleep/binaural-beats">Sleep Foundation: binaural beats</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/35615269/">Delta beats pilot (PubMed)</a> · <a href="https://academic.oup.com/sleep/article/47/10/zsae097/7647043">Sleep 2024 study</a> · <a href="https://www.frontiersin.org/articles/10.3389/fnins.2017.00365/full">Frontiers 2017 theta study</a> · <a href="https://theconversation.com/sounds-like-hype-theres-scant-evidence-the-binaural-beats-illusion-relaxes-your-brain-132197">The Conversation</a> · <a href="https://www.popsci.com/science/do-binaural-beats-work-focus/">PopSci</a> · <a href="https://webmd.com/balance/what-are-binaural-beats">WebMD</a></li>
+<li><a href="https://insighttimer.com/serenalumina/guided-meditations/888-hz-abundance-activation-to-receive">Insight Timer: 888 Hz abundance</a> · <a href="https://insighttimer.com/nanzenji/guided-meditations/abundance-guided-meditation">Insight Timer: abundance meditation</a> · <a href="https://insighttimer.com/Sandhya/guided-meditations/sleep-talk-down-1-hour-quiet-the-inner-voice">Insight Timer: 1-hour sleep</a></li>
+<li><a href="https://www.shortform.com/blog/manifesting-money-the-secret/">Shortform: manifesting money</a> · <a href="https://jackcanfield.com/blog/manifesting-money/">Jack Canfield</a> · <a href="https://chopra.com/articles/use-gratitude-to-cultivate-abundance-mindset">Chopra: gratitude and abundance</a> · <a href="https://positivepsychology.com/gratitude-practice/">PositivePsychology</a></li>
+</ul>
+</div>
+<script>document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',()=>{navigator.clipboard.writeText(b.dataset.c);b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200)}));</script>
+</body></html>
