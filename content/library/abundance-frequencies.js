@@ -1,0 +1,65 @@
+// The honest frequencies page at /abundance-frequencies (rendered by lib/library.js).
+// Every factual line here was checked against a source on 2026-12-09 (listed in `sources`, shown on the page).
+// Rule: no sound is said to bring money, heal, or change anyone. "What's in our meditations" is read from
+// content/meditations/catalog.json, so it always matches the recordings.
+module.exports = {
+  path: '/abundance-frequencies',
+  title: 'Abundance Frequencies: What 528, 432 and 888 Hz Really Are',
+  desc: 'An honest guide to abundance frequencies: what 528 Hz, 432 Hz, 888 Hz and binaural beats are, where the claims come from, what research found, and what’s in our free meditations.',
+  published: '2026-12-09',
+  intro: [
+    'Search for an “abundance frequency” and you’ll find hours of tones promising money, luck and love: 528 Hz, 432 Hz, 888 Hz, binaural beats. Some of the people listening are just looking for a calm hour. Some are hoping the sound will do the work for them.',
+    'Here is what each of these frequencies actually is, where the claim comes from, what research has found so far, and which ones are in our own free meditations.',
+  ],
+  short: 'No sound has been shown to bring money. Some sound, and an unhurried hour, can be a good place to rest your attention, and a few small studies suggest calm music can lower signs of stress. That is a real reason to listen, and it’s the only one we’ll give you.',
+  items: [
+    { id: '528-hz', name: '528 Hz', kind: 'A single tone',
+      called: '“The love frequency”, one of the so-called Solfeggio frequencies.',
+      origin: 'A set of tones popularised from the 1970s by Joseph Puleo, who drew them from number patterns in Bible verses, and later by Leonard Horowitz, who linked 528 Hz to “DNA repair”.',
+      research: 'One 2018 study of nine people found lower stress markers (cortisol, and a calmer heart-rate pattern) after 528 Hz piano music than after the same music at 440 Hz. No study has shown it repairs DNA or brings money.',
+      ours: 'Yes. A 528 Hz tone sits inside the drone of An Hour of Gratitude.' },
+    { id: '432-hz', name: '432 Hz', kind: 'A tuning, not a single tone',
+      called: '“Verdi tuning”, “natural tuning”.',
+      origin: 'Most music is tuned so the A above middle C is 440 Hz, a standard recommended by an international conference in 1939 and fixed as ISO 16 in 1975. Tuning to A = 432 Hz instead has been promoted as “Verdi tuning”; it is not an official standard.',
+      research: 'A few small studies found heart rate dropped slightly more with music tuned to 432 Hz than to 440 Hz or 443 Hz. Researchers call the evidence preliminary.',
+      ours: 'Yes. A Grateful Morning and Forgive Yourself are tuned to A = 432 Hz.' },
+    { id: '888-hz', name: '888 Hz', kind: 'A single tone',
+      called: '“The abundance frequency”, “the prosperity frequency”.',
+      origin: 'We could find no musical, historical or scientific source for it. It is sold mostly through “angel number” readings of 888 as a sign of abundance.',
+      research: 'None that we could find.',
+      ours: 'No.' },
+    { id: 'binaural-beats', name: 'Binaural beats', kind: 'Two tones, one in each ear',
+      called: 'Delta, theta and alpha “waves”, “brainwave entrainment”.',
+      origin: 'Each ear hears a slightly different low tone, and your hearing turns the difference into a slow pulse. Described by Heinrich Wilhelm Dove in 1839, and brought back into science by Gerald Oster’s 1973 article in Scientific American. You need headphones: on speakers the effect disappears.',
+      research: 'Mixed. A 2018 review of 22 studies found a medium effect on attention, memory, anxiety and pain. Other studies found no effect, and one large 2023 study found people did worse on a test while listening. Small sleep studies with delta beats are promising but early.',
+      ours: 'Yes, in all four meditations: delta for sleep, theta for rest, alpha for the morning.' },
+  ],
+  bands: {
+    lead: 'The names come from EEG, which measures the rhythms of the brain’s electrical activity, sorted by speed:',
+    rows: [['Delta', 'below 4 Hz', 'deep sleep'], ['Theta', '4 to 8 Hz', 'drowsiness, deep rest'], ['Alpha', '8 to 12 Hz', 'calm, awake, eyes closed'], ['Beta', '13 to 30 Hz', 'alert, busy thinking']],
+    after: 'A 6 Hz binaural beat sits in the theta range. Whether listening to it moves your own brain into that range is the part research still argues about.',
+  },
+  bridge: [
+    'Long before anyone sold a frequency for it, Wallace D. Wattles wrote that abundance comes from gratitude, a clear picture of what you want, and steady action every day, giving more than you take.',
+    'That is what Mission Abundance practises. The sound is a quiet place to sit while you do the part only you can do.',
+  ],
+  faq: [
+    ['What is the abundance frequency?', 'There isn’t one agreed “abundance frequency”. 888 Hz and 528 Hz are the numbers most often sold under that name, but neither has a scientific basis for attracting money. What a calm hour of sound can offer is rest and a settled mind.'],
+    ['Does 528 Hz attract money?', 'No study has shown that. The only real research on 528 Hz is one small 2018 study of nine people, which found lower stress markers after 528 Hz music than after the same music at 440 Hz.'],
+    ['Is 432 Hz better than 440 Hz?', 'A few small studies found slightly lower heart rates with music tuned to 432 Hz. The evidence is early, and 440 Hz has been the international tuning standard since 1939. If 432 sounds better to you, enjoy it.'],
+    ['What are binaural beats?', 'Two slightly different tones, one in each ear. Your hearing turns the difference into a slow pulse: 132 Hz in one ear and 138 Hz in the other makes a 6 Hz beat. They only work with headphones.'],
+    ['Do I need headphones?', 'For binaural beats, yes. Each ear has to hear its own tone. On speakers you still hear the music, just not the beat.'],
+    ['What frequency is best for sleep?', 'Sleep meditations usually use delta beats, below 4 Hz, because delta is the rhythm of deep sleep. A few small studies are promising, but none prove it will help you sleep. Our sleep hour uses a 2.5 Hz delta beat with no voice after the opening.'],
+  ],
+  sources: [
+    ['Effect of 528 Hz Music on the Endocrine System and Autonomic Nervous System (Akimoto et al., 2018)', 'https://www.scirp.org/journal/paperinformation?paperid=87146'],
+    ['Skeptoid: Solfeggio frequencies', 'https://skeptoid.com/episodes/474'],
+    ['A440 pitch standard (Wikipedia)', 'https://en.wikipedia.org/wiki/A440_(pitch_standard)'],
+    ['432 Hz vs 443 Hz in cancer patients, randomized cross-over trial (2024)', 'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11755923/'],
+    ['ScienceAlert: 432 Hz tuning, does it work?', 'https://www.sciencealert.com/432hz-brain-tuning-is-an-ancient-idea-does-it-actually-work'],
+    ['Oster, “Auditory beats in the brain”, Scientific American, 1973', 'https://pubmed.ncbi.nlm.nih.gov/4727697/'],
+    ['Garcia-Argibay et al., binaural beats meta-analysis (2018)', 'https://pubmed.ncbi.nlm.nih.gov/30073406/'],
+    ['PopSci: Do binaural beats really help you focus?', 'https://www.popsci.com/science/do-binaural-beats-work-focus/'],
+    ['Sleep Foundation: Binaural beats', 'https://www.sleepfoundation.org/noise-and-sleep/binaural-beats'],
+  ],
+};

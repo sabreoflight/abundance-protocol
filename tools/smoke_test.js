@@ -109,6 +109,11 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
   r = await req('/meditations/delta'); { const md = await r.text(); ok(r.status === 200 && md.includes('2.5 Hz') && md.includes('"VideoObject"') && md.includes("we don't promise"), 'each meditation has its own page, with what is in it and no promises'); }
   r = await req('/library/the-science-of-getting-rich'); { const lg = await r.text(); ok(r.status === 200 && (lg.match(/class="lib-ch"/g) || []).length === 17 && lg.includes('"FAQPage"'), 'the Science of Getting Rich guide has all 17 chapters'); }
   r = await req('/library/nothing-here'); ok(r.status === 404, 'unknown library pages are 404');
+  r = await req('/abundance-frequencies'); { const fq = await r.text(); ok(r.status === 200 && fq.includes('132 Hz in the left ear') && fq.includes('href="/meditations/forgive"') && fq.includes('"FAQPage"') && !/will (bring|attract) (you )?money/i.test(fq), 'abundance frequencies page: catalog contents, links to every hour, no money promises'); }
+  r = await req('/library'); { const li = await r.text(); ok(r.status === 200 && li.includes('href="/abundance-frequencies"') && li.includes('href="/library/the-science-of-getting-rich"'), 'library index links every guide'); }
+  ok(home.includes('href="/abundance-frequencies"') && home.includes('href="/library"'), 'home page links to the library pages');
+  r = await req('/sitemap.xml'); { const sm2 = await r.text(); ok(sm2.includes('/abundance-frequencies</loc>') && sm2.includes('/library</loc>'), 'sitemap includes the library'); }
+
   ok(require('./check_library_quotes').check().length === 0, 'every library quote matches the public-domain source word for word');
   r = await req('/login'); ok((await r.text()).includes('noindex'), 'sign-in page is kept out of search');
   r = await req('/app'); ok(r.status === 303 && r.headers.get('location').startsWith('/login'), 'course area requires sign-in');

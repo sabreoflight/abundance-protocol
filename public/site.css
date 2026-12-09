@@ -359,3 +359,11 @@ input[readonly]{color:var(--soft)}
 .lib-ch{border-top:1px solid var(--line);padding-top:22px;margin-top:26px;scroll-margin-top:80px}
 .lib h2[id]{scroll-margin-top:80px}
 .lib-next .btn{margin:6px 8px 0 0}
+.freq h2{margin-top:0}
+.freq-dl{display:grid;grid-template-columns:minmax(150px,210px) 1fr;gap:8px 18px;margin:10px 0 0}
+.freq-dl dt{font:700 11px/1.6 var(--body);letter-spacing:.18em;text-transform:uppercase;color:var(--gold);padding-top:4px}
+.freq-dl dd{margin:0;color:var(--soft)}
+@media (max-width:560px){.freq-dl{grid-template-columns:1fr;gap:2px}.freq-dl dd{margin-bottom:10px}}
+.freq-bands{width:100%;min-width:0;border-collapse:collapse;margin:10px 0}.freq-bands th,.freq-bands td{padding:8px 6px}
+.lib-more li,.lib-sources li{margin:6px 0}.lib-sources{font-size:14px}
+.lib .note{margin-top:0}
