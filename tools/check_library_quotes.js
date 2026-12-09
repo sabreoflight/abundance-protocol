@@ -5,12 +5,17 @@
 // except NOT_QUOTES and the guide's `notQuotes` (other people's words); and every `absent` line must NOT be in it.
 const fs = require('fs');
 const path = require('path');
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI', 'XXII', 'XXIII', 'XXIV'];
 const WORDS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen'];
 const GUIDES = [
   { file: 'the-science-of-getting-rich.js', source: 'the-science-of-getting-rich.gutenberg-59844.txt', split: /\nCHAPTER ([IVXL]+)\. / },
   // The 1928 scan is OCR: lesson headings sit alone on a line ("Lesson  Two"), keyed here by number.
   { file: 'the-law-of-success.js', source: 'the-law-of-success.archive-1928.txt',
     split: new RegExp(`\nLesson[ \t]+(${WORDS.join('|')})[ \t]*\n`), key: (w) => String(WORDS.indexOf(w) + 1) },
+  // Chapter numerals sit alone on a line. The transcription is checked against OCR of the 1926 volumes 2-5 for III-XVIII.
+  { file: 'the-secret-of-the-ages.js', source: 'the-secret-of-the-ages.archive-1926.txt',
+    split: new RegExp(`\n[ \t]*(${ROMAN.slice(0, 24).join('|')})[ \t]*\n`),
+    scans: { file: 'the-secret-of-the-ages.scans-1926-vols2-5.txt', chapters: ROMAN.slice(2, 18) } },
 ];
 const NOT_QUOTES = new Set(['the book that inspired *The Secret*']);
 // Matching ignores what OCR and typesetting vary: page-number lines, words broken across lines (¬), quote marks and
@@ -19,6 +24,11 @@ const norm = (s) => s.replace(/\r\n/g, '\n').replace(/^[ \t]*-[ \t]*[0-9ivxl]+[ 
   .replace(/[_*]/g, '').replace(/["'‘’“”]/g, '').replace(/\s*(--|[—–-])\s*/g, '-').replace(/\s+([,.;:!?])/g, '$1')
   .replace(/\s+/g, ' ').trim().toLowerCase();
 const clip = (q) => norm(q).replace(/[.,;:]$/, '');
+// Raw page OCR also needs its running headers (“166”, “ALADDIN & COMPANY”, “400 THE MASTER OF YOUR FATE”) dropped and
+// words hyphenated across lines rejoined.
+const scanNorm = (raw) => norm(raw.replace(/\r\n/g, '\n').split('\n').filter((l) => { const s = l.trim();
+  return !/^\d{1,3}$/.test(s) && !/^(\d{1,3}\s+)?[A-Z&'’ ,.-]{6,}(\s+\d{1,3})?$/.test(s); }).join('\n')
+  .replace(/([a-z])-[ \t]*\n\s*([a-z])/g, '$1$2'));
 function check() {
   const misses = [];
   for (const g of GUIDES) {
@@ -28,7 +38,12 @@ function check() {
     // Chapter by chapter: each chapter quote must be inside its own chapter.
     const parts = raw.split(g.split); const chap = {};
     for (let i = 1; i < parts.length - 1; i += 2) { const k = g.key ? g.key(parts[i]) : parts[i]; chap[k] = (chap[k] || '') + ' ' + norm(parts[i + 1]); }
-    for (const c of guide.chapters) if (!(chap[c.n] || '').includes(clip(c.quote))) misses.push(`${g.file}: not in chapter ${c.n}: ${c.quote}`);
+    for (const c of guide.chapters) if (c.quote && !(chap[c.n] || '').includes(clip(c.quote))) misses.push(`${g.file}: not in chapter ${c.n}: ${c.quote}`);
+    if (g.scans) {
+      const scan = scanNorm(fs.readFileSync(path.join(__dirname, '..', 'content', 'library', 'sources', g.scans.file), 'utf8'));
+      for (const c of guide.chapters) if (c.quote && g.scans.chapters.includes(c.n) && !scan.includes(clip(c.quote)))
+        misses.push(`${g.file}: chapter ${c.n} quote not in the 1926 scans: ${c.quote}`);
+    }
     const quotes = [];
     if (guide.certainWay) quotes.push(guide.certainWay.quote.text);
     if (guide.keepLeave.certainty) quotes.push(guide.keepLeave.certainty);
