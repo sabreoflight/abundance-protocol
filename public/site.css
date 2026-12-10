@@ -187,6 +187,10 @@ input[readonly]{color:var(--soft)}
   padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));font-size:14px;color:var(--soft)}
 .stickybar strong{color:var(--ink);font-weight:500}
 @media (min-width:861px){.stickybar{display:none!important}}
+/* The homepage's bar: one line, nothing that wraps (2026-12-10) */
+.stickybar.slim{padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+.stickybar.slim span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stickybar.slim form{flex:none}
 @media (max-width:1000px){.lcards{grid-template-columns:repeat(2,minmax(0,1fr))}.outcomes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:860px){
   .quotes,.outcomes,.preview{grid-template-columns:1fr}

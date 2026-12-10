@@ -139,7 +139,9 @@ document.addEventListener('DOMContentLoaded', () => {
     let heroVisible = true;
     let priceVisible = false;
     const update = () => { bar.hidden = heroVisible || priceVisible; };
-    new IntersectionObserver(([e]) => { heroVisible = e.isIntersecting; update(); }).observe(hero);
+    // The bar stands in for the top Begin button only once that button has scrolled up out of view, never while
+    // it is still below (on phones the homepage film fills the first screen, so the button starts below it).
+    new IntersectionObserver(([e]) => { heroVisible = e.isIntersecting || e.boundingClientRect.top > 0; update(); }).observe(hero);
     if (price) new IntersectionObserver(([e]) => { priceVisible = e.isIntersecting; update(); }).observe(price);
   }
 
@@ -172,11 +174,16 @@ document.addEventListener('DOMContentLoaded', () => {
     if ('IntersectionObserver' in window) {
       const parts = [['#steps', 'steps'], ['#meds', 'meds'], ['.familiar', 'trailer'], ['#lessons', 'lessons'], ['#preview', 'free-lesson'], ['#day', 'day'], ['#price', 'price'], ['.faq', 'faq'], ['.close', 'end']];
       const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { note('seen', e.target.dataset.part); seen.unobserve(e.target); } }), { threshold: 0.25 });
-      for (const [sel, name] of parts) { const el = document.querySelector(sel); if (el) { el.dataset.part = name; seen.observe(el); } }
+      // (On the new homepage the closing button sits inside #price: that is one part, "end", not two.)
+      for (const [sel, name] of parts) { const el = document.querySelector(sel); if (el && !el.dataset.part && !(name === 'price' && el.querySelector('.close'))) { el.dataset.part = name; seen.observe(el); } }
     }
     // Clicks: buy buttons by where they sit, links by where they go, questions by number.
-    const where = (el) => (el.closest('#hero-cta') ? 'hero' : el.closest('#stickybar') ? 'sticky' : el.closest('#price') ? 'price' : el.closest('.close') ? 'close' : 'other');
-    document.addEventListener('submit', (e) => { if (/\/checkout$/.test(e.target.getAttribute('action') || '')) note('click', `buy-${where(e.target)}`); }, true);
+    const where = (el) => (el.closest('#hero-cta') ? 'hero' : el.closest('#stickybar') ? 'sticky' : el.closest('.close') ? 'close' : el.closest('#price') ? 'price' : 'other');
+    document.addEventListener('submit', (e) => {
+      const act = e.target.getAttribute('action') || '';
+      if (/\/checkout$/.test(act)) note('click', `buy-${where(e.target)}`);
+      else if (/\/meditations$/.test(act)) note('click', 'meds-email');   // the homepage's meditation email box (sign-ups are counted by the server)
+    }, true);
     document.addEventListener('click', (e) => {
       const s = e.target.closest && e.target.closest('details > summary');
       if (s) { if (!s.parentElement.open) note('click', `faq-${[...document.querySelectorAll('.faq details')].indexOf(s.parentElement) + 1}`); return; }
@@ -184,7 +191,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!a) return;
       const href = a.getAttribute('href');
       let name;
-      if (href.startsWith('#')) name = `jump-${href.slice(1)}`;
+      if (a.dataset.ev) name = a.dataset.ev;   // links that share a destination name themselves
+      else if (href.startsWith('#')) name = `jump-${href.slice(1)}`;
       else {
         const u = new URL(href, location.href);
         if (u.origin === location.origin && u.pathname === location.pathname && u.hash) name = `jump-${u.hash.slice(1)}`;

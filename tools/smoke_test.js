@@ -88,8 +88,8 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
   } else {
     // The homepage is video first (2026-12-10); the full page moved to /how-it-works.
     ok(home.includes('Begin · $19') && home.includes('8 lessons for life + a year of mornings. Then $9 USD a year.'), 'homepage: one Begin · $19 button, renewal disclosed under it');
-    ok(home.includes('home-film-v-v1.mp4') && home.includes('home-film-h-v1.mp4') && home.includes('posters/home-film-v.jpg') && /class="vp p-home-film-v/.test(home), 'homepage: the film first, vertical and horizontal, tracked like the other videos');
-    for (const f of ['/media/home-film-v-v1.mp4', '/media/home-film-h-v1.mp4']) { r = await req(f, { headers: { range: 'bytes=0-99' } }); ok(r.status === 206, `film is public: ${f}`); }
+    ok(home.includes('home-film-v-v2.mp4') && home.includes('home-film-h-v2.mp4') && home.includes('posters/home-film-v.jpg') && /class="vp p-home-film-v/.test(home), 'homepage: the film first, vertical and horizontal, tracked like the other videos');
+    for (const f of ['/media/home-film-v-v2.mp4', '/media/home-film-h-v2.mp4']) { r = await req(f, { headers: { range: 'bytes=0-99' } }); ok(r.status === 206, `film is public: ${f}`); }
     ok(home.includes('id="steps"') && home.includes('A quiet email every morning') && home.includes('Your sky grows') && home.includes('href="/how-it-works"'), 'homepage: the three steps and the link to How it works');
     ok(home.includes('action="/meditations"') && home.includes('name="via" value="home-meds"') && home.includes('By sending your email, you agree that Mission Abundance may email you') && home.includes('href="/meditations?via=home-play"'), 'homepage: meditation email box with the consent words, and press play without it');
     ok(!home.includes('What happens after the first year?') && !home.includes('I · Learn it'), 'homepage stays short: the long sections are on How it works');
@@ -637,17 +637,26 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     await ev('p=/app&k=play&n=teaser-a'); await ev('p=/&k=hack&n=x'); await ev('p=/&k=click&n=<script>'); await ev('p=/&k=click&n=buy-hero', { 'user-agent': 'Googlebot' });
     await ev('p=/&k=click&n=buy-hero', { cookie: 'ma_me=1' });
     ok(evs() === e0 + 7 && evs('owner = 1') === 1, 'other pages, unknown kinds, odd names and bots are ignored; your own are kept apart');
-    const er = traffic.report(1).events;
-    ok(er.videos['teaser-a'].play === 1 && er.videos['teaser-a'].half === 1 && er.seen.price === 1 && er.clicks.find((c) => c.name === 'buy-hero').clicks === 2,
+    const er = traffic.report(1).events.home;
+    ok(er.videos['teaser-a'].play === 1 && er.videos['teaser-a'].half === 1 && er.seen.price === 1 && er.clicks.find((c) => c.name === 'buy-hero').clicks === 2 && er.anyBuy === 1,
       'the report counts people per video, part and click, yours apart');
+    // The new homepage and the old one are never added together; /how-it-works has its own numbers.
+    db.prepare("INSERT INTO page_events (ts, day, page, kind, name, visitor) VALUES (?, ?, '/', 'click', 'buy-price', 'before-switch')").run(traffic.HOME_V2_TS - 1000, traffic.dayOf(traffic.HOME_V2_TS - 1000));
+    await ev('p=/how-it-works&k=play&n=teaser-a', { 'cf-connecting-ip': '203.0.113.32' }); await ev('p=/&k=click&n=meds-email', { 'cf-connecting-ip': '203.0.113.33' });
+    const ev90 = traffic.report(90).events;
+    ok(!ev90.home.clicks.some((c) => c.name === 'buy-price') && ev90.oldHome.clicks.some((c) => c.name === 'buy-price') && ev90.hiw.videos['teaser-a'].play === 1,
+      'the new homepage, the old one and How it works are counted apart');
     const oldDay = traffic.dayOf(Date.now() - 20 * 864e5);
     db.prepare("INSERT INTO visits (ts, day, path, source, visitor) VALUES (?, ?, '/', 'direct', 'old-visitor')").run(Date.now() - 20 * 864e5, oldDay);
     const e30 = traffic.report(30).events;
     const homeSince = (d) => db.prepare("SELECT COUNT(DISTINCT day || visitor) n FROM visits WHERE owner IS NULL AND path = '/' AND day >= ?").get(d).n;
-    ok(e30.from >= '2026-12-08' && e30.home === homeSince(e30.from) && e30.home < homeSince(oldDay),
+    ok(e30.home.from >= '2026-12-08' && e30.home.visitors <= homeSince(e30.home.from) && e30.home.visitors < homeSince(oldDay),
       'homepage visitors are counted only from the day this tracking began');
     html = await (await visit('/admin/traffic?days=1', basic('test-admin-pw'))).text();
-    ok(html.includes('The homepage: what people do there') && html.includes('Buy button, top of the page') && html.includes('How far down they got'), 'the traffic page has the homepage section');
+    ok(html.includes('The homepage: what people do there') && html.includes('Buy button, under the film') && html.includes('The film, phone version') && html.includes('The three steps')
+      && html.includes('Sent the meditation email box') && html.includes('The new homepage against the old one') && html.includes('How it works: what people do there'), 'the traffic page has the new homepage, the comparison and How it works');
+    await visit('/meditations?via=home-play', { 'cf-connecting-ip': '203.0.113.34' });
+    ok(clicks('home-play') === 1, 'the homepage\'s "or just press play" link is counted');
     // Email health: with no mail server set (as in these tests) the admin pages say so in red; a refused email is written down.
     ok(html.includes('class="mail-bad"') && html.includes('Email is not configured'), 'the traffic page warns in red when email is not configured');
     db.prepare("INSERT INTO mail_failures (ts, to_addr, subject, error) VALUES (?, 'x@example.com', 'Your Abundance Protocol access is ready', '550 From header sender domain not verified')").run(Date.now());
