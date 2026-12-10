@@ -1,0 +1,14 @@
+# ma-gap: sits in front of missionabundance.ca and covers the ~35 s gap while Render swaps versions
+# (a service with a disk can't deploy without one). It passes every request straight through; only when
+# Render answers 502/503 (or can't be reached) does it wait and retry, then show a calm "one moment" page
+# that reloads itself. The Stripe webhook is never touched (Stripe retries on its own).
+# media.missionabundance.ca is a different host: not covered by this route.
+name = "ma-gap"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+account_id = "c977a978a4fc2d427eabae315f668142"
+workers_dev = false
+
+[[routes]]
+pattern = "missionabundance.ca/*"
+zone_name = "missionabundance.ca"
