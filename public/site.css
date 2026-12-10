@@ -336,6 +336,7 @@ input[readonly]{color:var(--soft)}
 .med-quick-form .btn{flex:0 0 auto;min-height:52px}
 .med-quick .med-consent{margin:12px 0 0;color:var(--dim);font-size:12.5px;line-height:1.45}
 .med-quick-or{margin:14px 0 0;color:var(--soft)}
+.med-grid .med-quick{margin:0}
 @media (max-width:520px){.med-quick{padding:18px 16px}.med-quick-form .btn{flex:1 1 100%}}
 /* Library guides (/library/...) */
 .lib-hero .eyebrow{color:var(--gold)}
