@@ -640,6 +640,14 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
       'homepage visitors are counted only from the day this tracking began');
     html = await (await visit('/admin/traffic?days=1', basic('test-admin-pw'))).text();
     ok(html.includes('The homepage: what people do there') && html.includes('Buy button, top of the page') && html.includes('How far down they got'), 'the traffic page has the homepage section');
+    // Email health: with no mail server set (as in these tests) the admin pages say so in red; a refused email is written down.
+    ok(html.includes('class="mail-bad"') && html.includes('Email is not configured'), 'the traffic page warns in red when email is not configured');
+    db.prepare("INSERT INTO mail_failures (ts, to_addr, subject, error) VALUES (?, 'x@example.com', 'Your Abundance Protocol access is ready', '550 From header sender domain not verified')").run(Date.now());
+    html = await (await visit('/admin/grant', basic('test-admin-pw'))).text();
+    ok(html.includes('1 email was refused') && html.includes('550 From header') && !html.includes('<style>'), 'a refused email shows on the admin pages, with its reason (and no blocked inline styles)');
+    db.prepare('DELETE FROM mail_failures').run();
+    const C1 = require('../lib/mail').templates.C1, someone = { name: 'Ada Lovelace', email: 'ada@example.com' };
+    ok(!C1(someone, { gift: true }).text.includes('Stripe receipt') && C1(someone, {}).text.includes('Stripe receipt'), 'a gift access email promises no Stripe receipt; a paid one does');
 
     // Give access by hand (/admin/grant): password only, the records of a purchase at $0, lifetime, the access email.
     r = await visit('/admin/grant');

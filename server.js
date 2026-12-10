@@ -115,7 +115,13 @@ app.post('/e', eventLimit, (req, res) => {
 async function notifySale(user, purchase) {
   if (!config.SALE_NOTIFY_TO || !purchase || !['first', 'legacy'].includes(purchase.kind)) return;
   const amt = purchase.amount != null ? `$${(purchase.amount / 100).toFixed(2)} ${(purchase.currency || '').toUpperCase()}` : 'a sale';
-  const src = purchase.stripe_session_id && db.prepare('SELECT source FROM checkouts WHERE session_id = ?').get(purchase.stripe_session_id)?.source;
+  // The source is kept with the Checkout Session. Stripe's invoice event can arrive before the checkout event, and
+  // then the purchase has no session yet: ask Stripe for the subscription's session (its metadata carries src too).
+  let sid = purchase.stripe_session_id;
+  if (!sid && stripe && user.stripe_subscription_id) {
+    try { sid = (await stripe.checkout.sessions.list({ subscription: user.stripe_subscription_id, limit: 1 })).data[0]?.id; } catch (e) { console.error('[sale notice] source lookup', e.message); }
+  }
+  const src = sid && db.prepare('SELECT source FROM checkouts WHERE session_id = ?').get(sid)?.source;
   const when = new Date(purchase.created_at || Date.now()).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' });
   const who = user.name ? `${user.name} <${user.email}>` : user.email;
   await mail.sendMessage({ to: config.SALE_NOTIFY_TO, subject: `New sale: ${amt} · Mission Abundance`,
@@ -129,7 +135,7 @@ async function sendAccessEmail(user, purchase, { notify = true } = {}) {
   // If they haven't chosen a password yet, include a 7-day set-password link.
   const setPasswordUrl = user.password_hash ? null : `${config.SITE_URL}/set-password?token=${auth.issueToken(user.id, 'set', 7 * 24 * 60)}`;
   const renews = purchase?.kind === 'first' ? pricing.labels(purchase.currency || user.currency || 'usd') : null;
-  return mail.sendTemplate('C1', user, { setPasswordUrl, renews }); // true only if the mail server accepted it
+  return mail.sendTemplate('C1', user, { setPasswordUrl, renews, gift: purchase?.kind === 'gift' }); // true only if the mail server accepted it
 }
 
 // Members land on Today (the Daily Mission) after signing in.
@@ -142,7 +148,10 @@ const meditations = require('./lib/meditations');
 app.use(meditations);
 app.get('/', (req, res) => res.send(views.sales({ user: req.user, canceled: req.query.canceled === '1', price: pricing.labels(pricing.currencyFor(req)) })));
 for (const key of ['terms', 'refund', 'disclaimer']) app.get(`/${key}`, (req, res) => res.send(views.legalPage(key, req.user)));
-app.get('/healthz', (_req, res) => res.json({ ok: true }));
+// cc and ipk say what the app sees of the visitor (country, and a short hash of the address, never the address),
+// to prove a Cloudflare Worker in front still passes them through: the currency and the visit counts depend on them.
+app.get('/healthz', (req, res) => res.set('Cache-Control', 'no-store').json({ ok: true, cc: String(req.headers['cf-ipcountry'] || ''),
+  ipk: crypto.createHash('sha256').update(String(req.headers['cf-connecting-ip'] || '')).digest('hex').slice(0, 8) }));
 // The library: free guides to the public-domain books behind the Protocol (lib/library.js).
 const library = require('./lib/library');
 app.get('/library', (req, res) => res.send(library.indexPage(req.user)));
@@ -610,6 +619,8 @@ if (require.main === module) {
     console.log(`The Abundance Protocol is running at ${config.SITE_URL} (port ${config.PORT})`);
     if (!stripe) console.log('Stripe is not configured: set STRIPE_SECRET_KEY, STRIPE_PRICE_ID and STRIPE_WEBHOOK_SECRET.');
     if (!mail.enabled()) console.log('Email is not configured (SMTP_URL): emails are printed here instead of sent.');
+    if (config.PROD && mail.configProblem()) console.error(`[mail error] ${mail.configProblem()}`);
+    if (config.PROD) mail.checkOnStart();
   });
 }
 module.exports = app;

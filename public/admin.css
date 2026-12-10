@@ -35,3 +35,10 @@ code{color:#f2c46d}
 .pill{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px}
 .pill.top{background:#c9a24a;color:#0b1024}
 .pill.low{background:#2a3566;color:#c9d0ee}
+
+/* Give access form (moved from an inline <style>, which the site's CSP blocks) */
+form.grant{display:grid;gap:14px;max-width:480px}form.grant label{display:grid;gap:6px}form.grant input[type=text],form.grant input[type=email]{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #3a4680;background:#0e1530;color:inherit}
+form.grant .check{display:flex;gap:10px;align-items:flex-start}button.resend{font-family:inherit;font-weight:600;font-size:15px;padding:11px 18px;border-radius:99px;border:1px solid #f2c46d;background:none;color:#f2c46d;cursor:pointer;margin-top:6px}form.grant input[type=checkbox]{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:#f2c46d}form.grant button{font-family:inherit;font-weight:600;font-size:17px;padding:15px 26px;border-radius:99px;border:0;background:#f2c46d;color:#0b1024;cursor:pointer;justify-self:start}
+.mail-ok{color:#8fc285;font-size:14px;margin:6px 0 0}
+.mail-bad{border:1px solid #ef6a4f;background:rgba(239,106,79,.12);border-radius:10px;padding:12px 16px;margin:10px 0 0}
+.mail-bad p{margin:4px 0}
