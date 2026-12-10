@@ -389,3 +389,52 @@ input[readonly]{color:var(--soft)}
 .lib-course .eyebrow{display:inline;color:var(--gold);margin-right:4px}
 .lib-lessons{columns:2;column-gap:28px;color:var(--soft);padding-left:1.4em}.lib-lessons li{break-inside:avoid}
 @media (max-width:560px){.lib-lessons{columns:1}}
+
+/* ---------- Homepage, video first (2026-12-10): film, three steps, free meditations, one closing button ---------- */
+.hf-wrap{max-width:1060px}
+.hf-hero{padding-block:16px 56px}
+.hf-film video{display:block;width:100%;border-radius:20px;background-color:#0b1024}
+/* phones: the vertical film, sized so the headline still shows on the first screen; 700 px up: the horizontal film */
+.hf-film .hf-v{aspect-ratio:9/16;width:auto;max-width:100%;max-height:calc(100svh - 170px);margin:0 auto}
+.hf-film .hf-h{display:none;aspect-ratio:16/9}
+@media (min-width:700px){.hf-film .hf-v{display:none}.hf-film .hf-h{display:block}}
+.hf-headrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px 40px;margin-top:24px}
+.hf-h1{font-size:clamp(34px,5.4vw,56px);line-height:1.06;margin:0;flex:1 1 380px}.hf-h1 em{color:var(--gold)}
+.hf-headrow #hero-cta{flex:0 1 380px;width:100%}
+.hf-headrow .btn.pill,.hf-hero .btn.pill{display:block;width:100%;text-align:center;font-size:19px}
+.hf-headrow .fine{text-align:center}
+.hf-steps-sec{padding-block:36px 64px}
+.hf-steps-sec .eyebrow,.hf-meds .eyebrow{color:var(--gold)}
+.hf-h2{font-size:clamp(26px,3.6vw,38px);margin:0 0 24px}
+.hf-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.hf-shot{height:300px;border-radius:16px;overflow:hidden;background:var(--deep);border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+.hf-shot img{width:100%;display:block}
+.hf-eight{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:6px;padding:10px;width:100%;height:100%;box-sizing:border-box}.hf-eight img{width:100%;height:100%;min-height:0;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.hf-email .hf-shot{align-items:flex-start}.hf-email .hf-shot img{width:66%;margin-top:16px;border-radius:12px}
+.hf-step p{display:flex;gap:12px;align-items:baseline;margin:14px 0 0}
+.hf-step .n{font:400 26px var(--display);color:var(--gold)}
+.hf-step strong{display:block;font-size:17px}.hf-step strong+span{color:var(--soft);font-size:15px}
+.hf-commit{font:italic 400 clamp(20px,2.4vw,26px)/1.35 var(--display);margin:34px 0 0;text-align:center}
+.hf-more{text-align:center;margin:14px 0 0}.hf-more a{color:var(--gold)}
+@media (max-width:699px){
+  .hf-steps{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;margin-right:-18px;padding-right:18px}
+  .hf-step{flex:0 0 72%;scroll-snap-align:start}
+  .hf-email .hf-shot img{width:100%;margin:0;border-radius:0}
+  .hf-commit{text-align:left}
+}
+.hf-meds-sec{padding-block:8px 72px}
+.hf-meds{display:flex;flex-wrap:wrap;align-items:center;gap:32px 56px;padding:clamp(22px,4vw,44px);border-radius:24px;background:var(--deep);border:1px solid #3a4680;box-shadow:0 0 60px rgba(242,196,109,.08)}
+.hf-covers{flex:1 1 300px;display:flex;justify-content:center;align-items:flex-end;min-height:200px}
+.hf-covers img{width:31%;max-width:150px;aspect-ratio:3/4;object-fit:cover;border-radius:12px;box-shadow:0 12px 34px rgba(0,0,0,.55)}
+.hf-covers img:nth-child(1){transform:rotate(-7deg) translate(14%,4%)}
+.hf-covers img:nth-child(2){position:relative;z-index:1;width:36%;max-width:176px}
+.hf-covers img:nth-child(3){transform:rotate(7deg) translate(-14%,4%)}
+.hf-med-copy{flex:1 1 360px}
+.hf-med-copy .sub{color:var(--soft);margin:0 0 16px}
+.hf-med-form label{display:block;font-size:14px;color:var(--soft);margin-bottom:8px}
+.hf-med-row{display:flex;flex-wrap:wrap;gap:10px}
+.hf-med-row input{flex:1 1 220px;width:auto;min-height:54px;padding:0 18px;border-radius:999px;border-color:#3a4680;font-size:17px}
+.hf-med-row .btn{flex:0 0 auto;min-height:54px;border-radius:999px}
+@media (max-width:520px){.hf-med-row .btn{flex:1 1 100%}}
+.hf-meds .med-consent{font-size:12.5px;line-height:1.45}
+.hf-play{margin:10px 0 0}.hf-play a{color:var(--gold)}

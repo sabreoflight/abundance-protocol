@@ -146,7 +146,8 @@ const loginLimit = rateLimit({ windowMs: 15 * 60e3, max: 10 });
 // Free guided meditations (lead magnet): public page, email unlock, uninterrupted editions. See lib/meditations.js.
 const meditations = require('./lib/meditations');
 app.use(meditations);
-app.get('/', (req, res) => res.send(views.sales({ user: req.user, canceled: req.query.canceled === '1', price: pricing.labels(pricing.currencyFor(req)) })));
+app.get('/', (req, res) => res.send(views.sales({ user: req.user, canceled: req.query.canceled === '1', price: pricing.labels(pricing.currencyFor(req)), medConsent: meditations.consentText() })));
+app.get('/how-it-works', (req, res) => res.send(views.howItWorks({ user: req.user, price: pricing.labels(pricing.currencyFor(req)) })));
 for (const key of ['terms', 'refund', 'disclaimer']) app.get(`/${key}`, (req, res) => res.send(views.legalPage(key, req.user)));
 // cc and ipk say what the app sees of the visitor (country, and a short hash of the address, never the address),
 // to prove a Cloudflare Worker in front still passes them through: the currency and the visit counts depend on them.
@@ -162,7 +163,7 @@ app.get('/library/:slug', (req, res, next) => (library.guideSlugs().includes(req
 app.get('/sitemap.xml', (_req, res) => {
   let tracks = [];
   try { tracks = meditations.catalog().filter((t) => t.seo).map((t) => `/meditations/${t.slug}`); } catch { /* no catalog */ }
-  const urls = ['/', '/meditations', ...tracks, ...library.pagePaths(), '/terms', '/refund', '/disclaimer'];
+  const urls = ['/', '/how-it-works', '/meditations', ...tracks, ...library.pagePaths(), '/terms', '/refund', '/disclaimer'];
   res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url><loc>${config.SITE_URL}${u}</loc></url>`).join('\n')}

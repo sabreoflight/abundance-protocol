@@ -79,23 +79,31 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
   const userBy = (email) => db.prepare('SELECT * FROM users WHERE email = ?').get(email);
 
   log('Public pages');
-  let r = await req('/'); const home = await r.text(); ok(r.status === 200 && home.includes(LEGACY ? 'Abundance is a practice' : 'Abundance is a <em>daily</em> practice'), 'sales page renders');
+  let r = await req('/'); const home = await r.text(); const hiw = await (await req('/how-it-works')).text(); ok(r.status === 200 && home.includes(LEGACY ? 'Abundance is a practice' : 'Abundance is a <em>daily</em> practice'), 'sales page renders');
   ok(home.includes('property="og:image"') && home.includes('twitter:card'), 'social share tags present');
   ok(!/poster="\//.test(home), 'video posters use base-path-safe relative URLs');
   if (LEGACY) {
     ok(home.includes('Begin the Protocol — $9') && home.includes('One payment · Lifetime access'), 'legacy price shown ($9, one payment)');
     ok(!home.includes('$19') && !home.includes('Daily Mission'), 'no new pricing copy in legacy mode');
   } else {
-    ok(home.includes('Begin the practice · $19') && home.includes('<small>USD</small>'), 'price shows $19 USD by default');
-    ok(home.includes('I · Learn it') && home.includes('II · Live it') && home.includes('day-in-the-life-v1.mp4'), 'v2 page: learn it, live it, and the day video');
-    for (const k of ['email', 'today', 'journal', 'constellation', 'sky']) { const m = home.match(new RegExp(`/screens/${k}\\.jpg\\?v=[0-9a-f]+`)); r = m && await req(m[0]); ok(r && r.status === 200 && r.headers.get('content-type').includes('image'), `real screen served: ${k}`); }
+    // The homepage is video first (2026-12-10); the full page moved to /how-it-works.
+    ok(home.includes('Begin · $19') && home.includes('8 lessons for life + a year of mornings. Then $9 USD a year.'), 'homepage: one Begin · $19 button, renewal disclosed under it');
+    ok(home.includes('home-film-v-v1.mp4') && home.includes('home-film-h-v1.mp4') && home.includes('posters/home-film-v.jpg') && /class="vp p-home-film-v/.test(home), 'homepage: the film first, vertical and horizontal, tracked like the other videos');
+    for (const f of ['/media/home-film-v-v1.mp4', '/media/home-film-h-v1.mp4']) { r = await req(f, { headers: { range: 'bytes=0-99' } }); ok(r.status === 206, `film is public: ${f}`); }
+    ok(home.includes('id="steps"') && home.includes('A quiet email every morning') && home.includes('Your sky grows') && home.includes('href="/how-it-works"'), 'homepage: the three steps and the link to How it works');
+    ok(home.includes('action="/meditations"') && home.includes('name="via" value="home-meds"') && home.includes('By sending your email, you agree that Mission Abundance may email you') && home.includes('href="/meditations?via=home-play"'), 'homepage: meditation email box with the consent words, and press play without it');
+    ok(!home.includes('What happens after the first year?') && !home.includes('I · Learn it'), 'homepage stays short: the long sections are on How it works');
+    ok(hiw.includes('Begin the practice · $19') && hiw.includes('<small>USD</small>') && hiw.includes('rel="canonical" href="http://127.0.0.1/how-it-works"'), 'How it works: price shows $19 USD, own canonical');
+    ok(hiw.includes('I · Learn it') && hiw.includes('II · Live it') && hiw.includes('day-in-the-life-v1.mp4'), 'v2 page: learn it, live it, and the day video');
+    for (const k of ['email', 'today', 'journal', 'constellation', 'sky']) { const m = hiw.match(new RegExp(`/screens/${k}\\.jpg\\?v=[0-9a-f]+`)); r = m && await req(m[0]); ok(r && r.status === 200 && r.headers.get('content-type').includes('image'), `real screen served: ${k}`); }
     r = await req('/media/day-in-the-life-v1.mp4', { headers: { range: 'bytes=0-99' } }); ok(r.status === 206, 'day video is public');
-    ok(home.includes('Then $9 USD a year to keep the Daily Mission coming'), 'renewal is disclosed beside the price');
-    ok(home.includes('then $9/year</p>') && !home.includes('7-day refund') && home.includes('Try it before you buy'), 'button fine print discloses the renewal; no refund offer, the free lesson instead');
-    ok(home.includes('What happens after the first year?') && home.includes('What is the Daily Mission?'), 'new FAQ entries present');
+    ok(hiw.includes('Then $9 USD a year to keep the Daily Mission coming'), 'renewal is disclosed beside the price');
+    ok(hiw.includes('then $9/year</p>') && !hiw.includes('7-day refund') && hiw.includes('Try it before you buy'), 'button fine print discloses the renewal; no refund offer, the free lesson instead');
+    ok(hiw.includes('What happens after the first year?') && hiw.includes('What is the Daily Mission?'), 'new FAQ entries present');
     ok(!home.includes('One payment · Lifetime access') && !home.includes('One-time payment'), 'no "one payment" copy left');
-    r = await req('/', { headers: { 'cf-ipcountry': 'CA' } }); const ca = await r.text();
+    r = await req('/how-it-works', { headers: { 'cf-ipcountry': 'CA' } }); const ca = await r.text();
     ok(ca.includes('<small>CAD</small>') && ca.includes('Then $9 CAD a year'), 'visitors in Canada see CAD');
+    r = await req('/', { headers: { 'cf-ipcountry': 'CA' } }); ok((await r.text()).includes('Then $9 CAD a year.'), 'homepage shows CAD in Canada too');
     r = await req('/refund'); const pol = await r.text(); ok(pol.includes('All sales are final') && pol.includes('before each yearly renewal') && pol.includes('before December 8, 2026'), 'refund policy: all sales final, renewals covered, earlier buyers kept');
     r = await req('/terms'); ok((await r.text()).includes('renews automatically at $9 a year'), 'terms describe the yearly renewal');
   }
@@ -108,7 +116,7 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
   ok(home.includes('rel="canonical"') && home.includes('application/ld+json'), 'home page has a canonical URL and structured data');
   r = await req('/meditations/delta'); { const md = await r.text(); ok(r.status === 200 && md.includes('2.5 Hz') && md.includes('"VideoObject"') && md.includes("we don't promise"), 'each meditation has its own page, with what is in it and no promises'); }
   r = await req('/library/the-science-of-getting-rich'); { const lg = await r.text(); ok(r.status === 200 && (lg.match(/class="lib-ch"/g) || []).length === 17 && lg.includes('"FAQPage"'), 'the Science of Getting Rich guide has all 17 chapters'); }
-  r = await req('/library/the-science-of-getting-rich'); { const lg2 = await r.text(); ok((lg2.match(/class="lib-course"/g) || []).length === 8 && lg2.includes('id="living-it"') && lg2.includes('href="/?via=lib-sogr-course#lessons"') && home.includes('id="lessons"'), 'the guide points to the course: 8 chapter lines, a living-it section, and the home #lessons anchor exists'); }
+  r = await req('/library/the-science-of-getting-rich'); { const lg2 = await r.text(); ok((lg2.match(/class="lib-course"/g) || []).length === 8 && lg2.includes('id="living-it"') && lg2.includes('href="/how-it-works?via=lib-sogr-course#lessons"') && hiw.includes('id="lessons"'), 'the guide points to the course: 8 chapter lines, a living-it section, and the home #lessons anchor exists'); }
   r = await req('/library/the-law-of-success'); { const ls = await r.text(); ok(r.status === 200 && (ls.match(/class="lib-ch"/g) || []).length === 16 && (ls.match(/class="lib-course"/g) || []).length === 4 && ls.includes('id="the-master-mind"') && ls.includes('id="carnegie"') && ls.includes('"FAQPage"') && ls.includes('"name":"Napoleon Hill"') && ls.includes('Lesson 16'), 'the Law of Success guide: 16 lessons, Master Mind + Carnegie sections, 4 course lines, FAQ'); }
   r = await req('/library/the-secret-of-the-ages'); { const sa = await r.text(); ok(r.status === 200 && (sa.match(/class="lib-ch"/g) || []).length === 24 && (sa.match(/class="lib-quote"/g) || []).length === 21 && (sa.match(/class="lib-course"/g) || []).length === 6 && (sa.match(/<p class="note">Not medical advice/g) || []).length === 5 && sa.includes('id="the-four-steps"') && sa.includes('id="law-of-attraction"') && sa.includes('<a href="/library/the-science-of-getting-rich">in its own guide</a>') && sa.includes('"name":"Robert Collier"') && sa.includes('Chapter XXIV'), 'the Secret of the Ages guide: 24 chapters, 20 chapter quotes + 1 section quote, 5 health notes, 6 course lines, FAQ'); }
   { // Google Tag Manager: public pages only (off in tests unless GTM_ID is set, so switch it on here).
@@ -605,7 +613,7 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
 
     // Buttons: the two homepage links to the meditations, and the ad's two Begin buttons.
     const clicks = (b) => db.prepare('SELECT COUNT(*) n FROM clicks WHERE button = ? AND owner IS NULL').get(b).n;
-    html = await (await visit('/')).text();
+    html = await (await visit('/how-it-works')).text();
     if (!LEGACY) ok(html.includes('href="/meditations?via=home-card"') && html.includes('href="/meditations?via=home-price"'), 'each homepage meditation link names its button'); // the old $9 page has no meditation links
     const c0 = clicks('home-card');
     await visit('/meditations?via=home-card', { 'cf-connecting-ip': '203.0.113.20' }); await visit('/meditations?via=home-card', { 'cf-connecting-ip': '203.0.113.20' });

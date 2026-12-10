@@ -145,13 +145,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // The homepage tells the server what people do on it (see lib/traffic.js, recordEvent): which videos they
   // play and how much they watch, how far down they get, and what they click. No cookies, nothing personal.
-  if (location.pathname === '/') {
+  if (location.pathname === '/' || location.pathname === '/how-it-works') {
     const once = new Set();
     const note = (k, n) => {
       const key = `${k}:${n}`;
       if (k !== 'click' && once.has(key)) return;
       once.add(key);
-      const body = new URLSearchParams({ p: '/', k, n });
+      const body = new URLSearchParams({ p: location.pathname, k, n });
       if (!(navigator.sendBeacon && navigator.sendBeacon('/e', body))) fetch('/e', { method: 'POST', body, keepalive: true }).catch(() => {});
     };
     // Videos: pressed play, watched half, watched to the end (real playing time only).
@@ -170,7 +170,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     // How far down: each part counts once it is on screen.
     if ('IntersectionObserver' in window) {
-      const parts = [['.familiar', 'trailer'], ['#lessons', 'lessons'], ['#preview', 'free-lesson'], ['#day', 'day'], ['#price', 'price'], ['.faq', 'faq'], ['.close', 'end']];
+      const parts = [['#steps', 'steps'], ['#meds', 'meds'], ['.familiar', 'trailer'], ['#lessons', 'lessons'], ['#preview', 'free-lesson'], ['#day', 'day'], ['#price', 'price'], ['.faq', 'faq'], ['.close', 'end']];
       const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { note('seen', e.target.dataset.part); seen.unobserve(e.target); } }), { threshold: 0.25 });
       for (const [sel, name] of parts) { const el = document.querySelector(sel); if (el) { el.dataset.part = name; seen.observe(el); } }
     }
