@@ -695,6 +695,16 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
       && gp.status === 'paid' && gp.amount === 0 && gp.kind === 'gift', 'giving access records a $0 paid gift with the Daily Mission for life');
     ok(Boolean(db.prepare("SELECT 1 FROM email_log WHERE user_id = ? AND email_id = 'C1'").get(gu.id)) && require('../lib/billing').dailyState(gu).state === 'lifetime', 'the access email goes out, and the account shows the Daily Mission for life');
 
+    // The members page (/admin/members): admin only; shows the gift, password not set yet, lessons done; never journal text.
+    r = await visit('/admin/members');
+    ok(r.status === 401, 'the members page needs the admin password');
+    db.prepare('INSERT OR IGNORE INTO progress (user_id, lesson_id, completed_at) VALUES (?, ?, ?)').run(gu.id, 'lesson-x', Date.now());
+    db.prepare("INSERT OR REPLACE INTO journal (user_id, local_date, day_n, body, updated_at) VALUES (?, '2026-01-01', 1, 'SECRET-JOURNAL-TEXT', ?)").run(gu.id, Date.now());
+    html = await (await visit('/admin/members', basic('test-admin-pw'))).text();
+    ok(html.includes('friend@example.com') && html.includes('A Friend') && html.includes('>Gift<') && html.includes('for life') && html.includes('Not yet')
+      && html.includes('1 / ') && !html.includes('SECRET-JOURNAL-TEXT') && !html.includes('<style>'), 'the members page lists the gift, shows the password not set and a lesson done, and never shows journal text');
+    db.prepare('DELETE FROM journal WHERE user_id = ?').run(gu.id); db.prepare("DELETE FROM progress WHERE user_id = ? AND lesson_id = 'lesson-x'").run(gu.id);
+
     // Members-only meditations, and the members' own page (/app/meditations). A test catalog with one members-only track.
     const medDir = path.join(tmp, 'med'), realMed = config.MEDITATIONS_DIR;
     const cat = JSON.parse(fs.readFileSync(path.join(realMed, 'catalog.json'), 'utf8'));

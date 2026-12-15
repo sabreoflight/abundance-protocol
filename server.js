@@ -249,6 +249,9 @@ app.get('/admin/traffic', adminLimit, requireAdmin, (req, res) => {
   res.send(adminViews.trafficPage(rep));
 });
 
+// Who has an account and what they've done with it. Journal text is never shown.
+app.get('/admin/members', adminLimit, requireAdmin, (req, res) => res.send(adminViews.membersPage(require('./lib/members').list())));
+
 // Give someone access by hand: the records and emails of a purchase, at $0 (kind 'gift', so no "New sale" notice
 // and nothing in the sales numbers). "Lifetime" keeps the Daily Mission on for good, with no renewal.
 const LIFETIME_MS = 100 * 365 * 864e5;
