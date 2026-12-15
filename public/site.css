@@ -119,6 +119,7 @@ input[readonly]{color:var(--soft)}
 /* footer */
 .foot{border-top:1px solid var(--line);padding-block:28px 40px;margin-top:20px}
 .foot .links{display:flex;gap:20px;flex-wrap:wrap;font-size:14px}.foot .links a{color:var(--soft)}.foot .links span{color:var(--dim)}
+.foot .social{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:18px 0 4px}.foot .social span{color:var(--dim);font-size:14px;margin-right:6px}.foot .social a{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);color:var(--soft)}.foot .social a:hover,.foot .social a:focus-visible{color:var(--gold,#f2c46d);border-color:currentColor}
 @media (max-width:860px){
   .hero-grid,.two,.lgrid2{grid-template-columns:1fr}
   .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
