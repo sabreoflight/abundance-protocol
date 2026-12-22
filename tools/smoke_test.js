@@ -648,7 +648,7 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     db.prepare("INSERT INTO page_events (ts, day, page, kind, name, visitor) VALUES (?, ?, '/', 'click', 'buy-price', 'before-switch')").run(traffic.HOME_V2_TS - 1000, traffic.dayOf(traffic.HOME_V2_TS - 1000));
     await ev('p=/how-it-works&k=play&n=teaser-a', { 'cf-connecting-ip': '203.0.113.32' }); await ev('p=/&k=click&n=meds-email', { 'cf-connecting-ip': '203.0.113.33' });
     db.prepare("INSERT INTO page_events (ts, day, page, kind, name, visitor) VALUES (?, ?, '/', 'click', 'buy-sticky', 'v2-copy')").run(traffic.HOME_V3_TS - 1000, traffic.dayOf(traffic.HOME_V3_TS - 1000));
-    const ev90 = traffic.report(90).events;
+    const ev90 = traffic.report(90, { archive: true }).events;
     ok(!ev90.home.clicks.some((c) => c.name === 'buy-price' || c.name === 'buy-sticky') && ev90.oldHome.clicks.some((c) => c.name === 'buy-price')
       && ev90.v2Home.clicks.some((c) => c.name === 'buy-sticky') && !ev90.v2Home.clicks.some((c) => c.name === 'buy-price') && ev90.hiw.videos['teaser-a'].play === 1,
       'the current homepage copy, the first video-first copy, the old long page and How it works are counted apart');
@@ -659,8 +659,12 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     ok(e30.home.from >= '2026-12-08' && e30.home.visitors <= homeSince(e30.home.from) && e30.home.visitors < homeSince(oldDay),
       'homepage visitors are counted only from the day this tracking began');
     html = await (await visit('/admin/traffic?days=1', basic('test-admin-pw'))).text();
-    ok(html.includes('The homepage: what people do there') && html.includes('Free lesson 2: Choosing Abundance, in full') && html.includes('The free lesson (Lesson 2 player)') && html.includes('The three steps') && html.includes('Morning copy, film on top')
-      && html.includes('Sent the meditation email box') && html.includes('This homepage against the earlier ones') && html.includes('First video-first copy') && html.includes('How it works: what people do there'), 'the traffic page has the new homepage, the comparison and How it works');
+    ok(html.includes('The homepage: what people do there') && html.includes('Free lesson 2: Choosing Abundance, in full') && html.includes('The free lesson (Lesson 2 player)') && html.includes('The three steps') && !html.includes('Morning copy, film on top')
+      && html.includes('Question: how does the yearly renewal work?') && html.includes('lesson-to-price') && !html.includes('earlier layout') && html.includes('archive=1')
+      && html.includes('Sent the meditation email box') && !html.includes('This homepage against the earlier ones') && html.includes('How it works: what people do there'), 'the traffic page: current homepage only, every current button listed, How it works, and a link to the archive');
+    html = await (await visit('/admin/traffic?days=90&archive=1', basic('test-admin-pw'))).text();
+    ok(html.includes('Archive view') && html.includes('Morning copy, film on top') && html.includes('This homepage against the earlier ones'), 'the archive view keeps the earlier versions and the comparison');
+    { const fresh = traffic.report(90); ok(fresh.since >= traffic.FRESH_DAY && fresh.series.every((d) => d.day >= traffic.FRESH_DAY) && !fresh.events.oldHome, 'the normal view never reaches back past the fresh start'); }
     await visit('/meditations?via=home-play', { 'cf-connecting-ip': '203.0.113.34' });
     ok(clicks('home-play') === 1, 'the homepage\'s "or just press play" link is counted');
     // Email health: with no mail server set (as in these tests) the admin pages say so in red; a refused email is written down.
