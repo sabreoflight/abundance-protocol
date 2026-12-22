@@ -327,7 +327,7 @@ app.post('/checkout', async (req, res, next) => {
         subscription_data: { metadata: { course_id: billing.COURSE_ID } },
         branding_settings: { display_name: 'Mission Abundance' },
         custom_text: { submit: { message: dailyOnly
-          ? `The Daily Mission renews at ${p.renew} ${p.code} a year; cancel anytime from your account.`
+          ? `The Daily Mission renews at ${p.renew} ${p.code} a year; cancel anytime from your account. All sales are final.`
           : `The lessons are yours for life. The Daily Mission renews at ${p.renew} ${p.code} a year; cancel anytime from your account. You'll set your password right after paying. All sales are final.` } },
       };
       if (req.user?.stripe_customer_id) params.customer = req.user.stripe_customer_id;

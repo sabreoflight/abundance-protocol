@@ -79,7 +79,7 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
   const userBy = (email) => db.prepare('SELECT * FROM users WHERE email = ?').get(email);
 
   log('Public pages');
-  let r = await req('/'); const home = await r.text(); const hiw = await (await req('/how-it-works')).text(); ok(r.status === 200 && home.includes(LEGACY ? 'Abundance is a practice' : 'Abundance is a <em>daily</em> practice'), 'sales page renders');
+  let r = await req('/'); const home = await r.text(); const hiw = await (await req('/how-it-works')).text(); ok(r.status === 200 && home.includes(LEGACY ? 'Abundance is a practice' : 'Phone in hand. <em>Already behind.</em>'), 'sales page renders');
   ok(home.includes('property="og:image"') && home.includes('twitter:card'), 'social share tags present');
   ok(!/poster="\//.test(home), 'video posters use base-path-safe relative URLs');
   if (LEGACY) {
@@ -90,6 +90,8 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     ok(home.includes('Begin · $19') && home.includes('8 lessons for life + a year of mornings. Then $9 USD a year.'), 'homepage: one Begin · $19 button, renewal disclosed under it');
     ok(home.includes('home-film-v-v2.mp4') && home.includes('home-film-h-v2.mp4') && home.includes('posters/home-film-v.jpg') && /class="vp p-home-film-v/.test(home), 'homepage: the film first, vertical and horizontal, tracked like the other videos');
     for (const f of ['/media/home-film-v-v2.mp4', '/media/home-film-h-v2.mp4']) { r = await req(f, { headers: { range: 'bytes=0-99' } }); ok(r.status === 206, `film is public: ${f}`); }
+    ok(home.includes('data-ev="hero-free-lesson"') && home.includes('data-ev="close-free-lesson"') && home.includes('Willpower gets spent. Practice gets kept.') && home.includes('no star goes out') && !/begin again/i.test(home), 'homepage: free lesson offered in the hero and the close; star line never paired with begin again');
+    ok(!/day refund|full refund|money.back|refund within/i.test(home), 'homepage: no refund offer');
     ok(home.includes('id="steps"') && home.includes('A quiet email every morning') && home.includes('Your sky grows') && home.includes('href="/how-it-works"'), 'homepage: the three steps and the link to How it works');
     ok(home.includes('action="/meditations"') && home.includes('name="via" value="home-meds"') && home.includes('By sending your email, you agree that Mission Abundance may email you') && home.includes('href="/meditations?via=home-play"'), 'homepage: meditation email box with the consent words, and press play without it');
     ok(!home.includes('What happens after the first year?') && !home.includes('I · Learn it'), 'homepage stays short: the long sections are on How it works');
@@ -104,7 +106,8 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     r = await req('/how-it-works', { headers: { 'cf-ipcountry': 'CA' } }); const ca = await r.text();
     ok(ca.includes('<small>CAD</small>') && ca.includes('Then $9 CAD a year'), 'visitors in Canada see CAD');
     r = await req('/', { headers: { 'cf-ipcountry': 'CA' } }); ok((await r.text()).includes('Then $9 CAD a year.'), 'homepage shows CAD in Canada too');
-    r = await req('/refund'); const pol = await r.text(); ok(pol.includes('All sales are final') && pol.includes('before each yearly renewal') && pol.includes('before December 8, 2026'), 'refund policy: all sales final, renewals covered, earlier buyers kept');
+    r = await req('/refund'); const pol = await r.text(); ok(pol.includes('All sales are final. There are no refunds.') && pol.includes('before each yearly renewal') && !/full refund|7-day refund|refund within/i.test(pol), 'refund policy: no refunds, renewals covered, no refund promised anywhere');
+    r = await req('/terms'); const tos = await r.text(); ok(tos.includes('There are no refunds'), 'terms: all sales final, no refunds');
     r = await req('/terms'); ok((await r.text()).includes('renews automatically at $9 a year'), 'terms describe the yearly renewal');
   }
   r = await req('/media/preview-lesson-2-v2.mp4', { headers: { range: 'bytes=0-99' } }); ok(r.status === 206, 'free preview lesson is public');

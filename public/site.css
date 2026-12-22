@@ -408,6 +408,8 @@ input[readonly]{color:var(--soft)}
 .hf-headrow #hero-cta{flex:0 1 380px;width:100%}
 .hf-headrow .btn.pill,.hf-hero .btn.pill{display:block;width:100%;text-align:center;font-size:19px}
 .hf-headrow .fine{text-align:center}
+.hf-headtext{flex:1 1 380px}.hf-headtext .sub{margin:14px 0 0}
+.hf-steps-sub{margin:-10px 0 24px}
 .hf-steps-sec{padding-block:36px 64px}
 .hf-steps-sec .eyebrow,.hf-meds .eyebrow{color:var(--gold)}
 .hf-h2{font-size:clamp(26px,3.6vw,38px);margin:0 0 24px}
