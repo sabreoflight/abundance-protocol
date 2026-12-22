@@ -133,7 +133,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   const bar = document.getElementById('stickybar');
-  const hero = document.getElementById('hero-cta');
+  // The homepage names the section the bar waits for (data-after); other pages wait for their top Begin button.
+  const hero = bar && bar.dataset.after ? document.getElementById(bar.dataset.after) : document.getElementById('hero-cta');
   if (bar && hero && 'IntersectionObserver' in window) {
     const price = document.getElementById('price');
     let heroVisible = true;
@@ -172,7 +173,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     // How far down: each part counts once it is on screen.
     if ('IntersectionObserver' in window) {
-      const parts = [['#steps', 'steps'], ['#meds', 'meds'], ['.familiar', 'trailer'], ['#lessons', 'lessons'], ['#preview', 'free-lesson'], ['#day', 'day'], ['#price', 'price'], ['.faq', 'faq'], ['.close', 'end']];
+      const parts = [['#steps', 'steps'], ['#free-lesson', 'free-lesson'], ['#meds', 'meds'], ['.familiar', 'trailer'], ['#lessons', 'lessons'], ['#preview', 'free-lesson'], ['#day', 'day'], ['#price', 'price'], ['.faq', 'faq'], ['.close', 'end']];
       const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { note('seen', e.target.dataset.part); seen.unobserve(e.target); } }), { threshold: 0.25 });
       // (On the new homepage the closing button sits inside #price: that is one part, "end", not two.)
       for (const [sel, name] of parts) { const el = document.querySelector(sel); if (el && !el.dataset.part && !(name === 'price' && el.querySelector('.close'))) { el.dataset.part = name; seen.observe(el); } }
@@ -186,7 +187,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }, true);
     document.addEventListener('click', (e) => {
       const s = e.target.closest && e.target.closest('details > summary');
-      if (s) { if (!s.parentElement.open) note('click', `faq-${[...document.querySelectorAll('.faq details')].indexOf(s.parentElement) + 1}`); return; }
+      if (s) { if (!s.parentElement.open) note('click', s.dataset.ev || `faq-${[...document.querySelectorAll('.faq details')].indexOf(s.parentElement) + 1}`); return; }
       const a = e.target.closest && e.target.closest('a[href]');
       if (!a) return;
       const href = a.getAttribute('href');

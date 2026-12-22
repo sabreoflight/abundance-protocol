@@ -87,12 +87,13 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     ok(!home.includes('$19') && !home.includes('Daily Mission'), 'no new pricing copy in legacy mode');
   } else {
     // The homepage is video first (2026-12-10); the full page moved to /how-it-works.
-    ok(home.includes('Begin · $19') && home.includes('8 lessons for life + a year of mornings. Then $9 USD a year.'), 'homepage: one Begin · $19 button, renewal disclosed under it');
-    ok(home.includes('home-film-v-v2.mp4') && home.includes('home-film-h-v2.mp4') && home.includes('posters/home-film-v.jpg') && /class="vp p-home-film-v/.test(home), 'homepage: the film first, vertical and horizontal, tracked like the other videos');
+    ok(home.includes('Begin · $19') && home.includes('$19 USD to begin</strong>, then $9 USD a year') && home.includes('about 7 days before each renewal'), 'homepage: one Begin · $19 button in the offer card, renewal disclosed beside it');
+    ok(home.indexOf('action="/checkout"') > home.indexOf('id="price"') && home.includes('data-ev="hero-to-price"') && home.includes('data-ev="nav-free-lesson"') && !home.includes('data-ev="nav-begin"'), 'homepage: no checkout before the offer; the top menu offers the free lesson, not the price');
+    ok(!home.includes('home-film-') && home.includes('id="free-lesson"') && home.includes('preview-lesson-2-v2.mp4') && /class="vp p-choosing-abundance/.test(home) && home.includes('data-after="free-lesson"'), 'homepage: no film; the full free Lesson 2 plays on the page, tracked; the phone bar waits for it');
     for (const f of ['/media/home-film-v-v2.mp4', '/media/home-film-h-v2.mp4']) { r = await req(f, { headers: { range: 'bytes=0-99' } }); ok(r.status === 206, `film is public: ${f}`); }
     ok(home.includes('data-ev="hero-free-lesson"') && home.includes('data-ev="close-free-lesson"') && home.includes('Willpower gets spent. Practice gets kept.') && home.includes('no star goes out') && !/begin again/i.test(home), 'homepage: free lesson offered in the hero and the close; star line never paired with begin again');
     ok(!/day refund|full refund|money.back|refund within/i.test(home), 'homepage: no refund offer');
-    ok(home.includes('id="steps"') && home.includes('A quiet email every morning') && home.includes('Your sky grows') && home.includes('href="/how-it-works"'), 'homepage: the three steps and the link to How it works');
+    ok(home.includes('id="steps"') && home.includes('One quiet email at your hour') && home.includes('Five minutes, one short page') && home.includes('Your sky grows') && home.includes('href="/how-it-works"') && home.includes('data-ev="lessons-list"') && home.includes('<li>The Morning Practice</li>') && !home.includes('hf-eight'), 'homepage: three real screens, the eight titles behind a toggle, and the link to How it works');
     ok(home.includes('action="/meditations"') && home.includes('name="via" value="home-meds"') && home.includes('By sending your email, you agree that Mission Abundance may email you') && home.includes('href="/meditations?via=home-play"'), 'homepage: meditation email box with the consent words, and press play without it');
     ok(!home.includes('What happens after the first year?') && !home.includes('I · Learn it'), 'homepage stays short: the long sections are on How it works');
     ok(hiw.includes('Begin the practice · $19') && hiw.includes('<small>USD</small>') && hiw.includes('rel="canonical" href="http://127.0.0.1/how-it-works"'), 'How it works: price shows $19 USD, own canonical');
@@ -105,7 +106,7 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     ok(!home.includes('One payment · Lifetime access') && !home.includes('One-time payment'), 'no "one payment" copy left');
     r = await req('/how-it-works', { headers: { 'cf-ipcountry': 'CA' } }); const ca = await r.text();
     ok(ca.includes('<small>CAD</small>') && ca.includes('Then $9 CAD a year'), 'visitors in Canada see CAD');
-    r = await req('/', { headers: { 'cf-ipcountry': 'CA' } }); ok((await r.text()).includes('Then $9 CAD a year.'), 'homepage shows CAD in Canada too');
+    r = await req('/', { headers: { 'cf-ipcountry': 'CA' } }); { const ca = await r.text(); ok(ca.includes('$19 CAD to begin</strong>, then $9 CAD a year') && ca.includes('renews at $9 CAD a year'), 'homepage shows CAD in Canada too, in the offer and the renewal answer'); }
     r = await req('/refund'); const pol = await r.text(); ok(pol.includes('All sales are final. There are no refunds.') && pol.includes('before each yearly renewal') && !/full refund|7-day refund|refund within/i.test(pol), 'refund policy: no refunds, renewals covered, no refund promised anywhere');
     r = await req('/terms'); const tos = await r.text(); ok(tos.includes('There are no refunds'), 'terms: all sales final, no refunds');
     r = await req('/terms'); ok((await r.text()).includes('renews automatically at $9 a year'), 'terms describe the yearly renewal');
@@ -658,7 +659,7 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     ok(e30.home.from >= '2026-12-08' && e30.home.visitors <= homeSince(e30.home.from) && e30.home.visitors < homeSince(oldDay),
       'homepage visitors are counted only from the day this tracking began');
     html = await (await visit('/admin/traffic?days=1', basic('test-admin-pw'))).text();
-    ok(html.includes('The homepage: what people do there') && html.includes('Buy button, under the film') && html.includes('The film, phone version') && html.includes('The three steps')
+    ok(html.includes('The homepage: what people do there') && html.includes('Free lesson 2: Choosing Abundance, in full') && html.includes('The free lesson (Lesson 2 player)') && html.includes('The three steps') && html.includes('Morning copy, film on top')
       && html.includes('Sent the meditation email box') && html.includes('This homepage against the earlier ones') && html.includes('First video-first copy') && html.includes('How it works: what people do there'), 'the traffic page has the new homepage, the comparison and How it works');
     await visit('/meditations?via=home-play', { 'cf-connecting-ip': '203.0.113.34' });
     ok(clicks('home-play') === 1, 'the homepage\'s "or just press play" link is counted');
