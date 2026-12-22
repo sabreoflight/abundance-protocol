@@ -457,7 +457,7 @@ input[readonly]{color:var(--soft)}
 .hf-inside ol{margin:12px 0 4px;padding-left:22px;color:var(--soft);columns:2;column-gap:36px}
 .hf-inside li{margin:0 0 6px;break-inside:avoid}
 .hf-lesson-sec{padding-block:8px 64px}
-.hf-lesson{margin:0}.hf-lesson .eyebrow{color:var(--gold)}.hf-lesson .hf-h2{margin-bottom:12px}
+.hf-lesson{margin:0}.hf-after-lesson{margin-top:14px}.hf-lesson .eyebrow{color:var(--gold)}.hf-lesson .hf-h2{margin-bottom:12px}
 .hf-offer{max-width:560px;margin:8px auto 0;text-align:left;background:var(--deep);border:1px solid #3a4680;border-radius:20px;padding:clamp(22px,4vw,34px);box-shadow:0 0 60px rgba(242,196,109,.08)}
 .hf-offer-list{list-style:none;margin:0 0 18px;padding:0}
 .hf-offer-list li{position:relative;padding-left:24px;margin:0 0 10px}
