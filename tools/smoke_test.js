@@ -509,7 +509,13 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
   {
     const traffic = require('../lib/traffic');
     const BROWSER = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile Safari/604.1';
-    const visit = (p, h = {}) => fetch(base + p, { redirect: 'manual', headers: { 'user-agent': BROWSER, ...h } });
+    // A real browser opens the page, then its script says so (POST /hi). { robot: true } is a scraper: the page only.
+    const hi = (h = {}) => fetch(`${base}/hi`, { method: 'POST', headers: { 'user-agent': BROWSER, ...h } });
+    const visit = async (p, h = {}, { robot = false } = {}) => {
+      const x = await fetch(base + p, { redirect: 'manual', headers: { 'user-agent': BROWSER, ...h } });
+      if (!robot) await hi(h);
+      return x;
+    };
     const settle = () => new Promise((res) => setTimeout(res, 30)); // rows are written when the response finishes
     const last = () => db.prepare('SELECT * FROM visits ORDER BY id DESC LIMIT 1').get();
     const count = () => db.prepare('SELECT COUNT(*) n FROM visits').get().n;
@@ -573,6 +579,27 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     html = await (await visit('/admin/traffic?days=1', basic('test-admin-pw'))).text();
     ok(html.includes('Your own visits are not in any number on this page'), 'the traffic page says your own visits are left out, and how many');
 
+    // Robots that call themselves a browser: they load pages but never run them, so they never send /hi.
+    const bot = { 'cf-connecting-ip': '203.0.113.99' };
+    const t0 = traffic.report(1), humans0 = db.prepare('SELECT COUNT(*) n FROM humans').get().n;
+    for (const p of ['/library', '/terms', '/terms', '/meditations?via=home-hero']) await visit(p, bot, { robot: true });
+    await settle();
+    const t1 = traffic.report(1);
+    ok(t1.totals.views === t0.totals.views && t1.totals.visitors === t0.totals.visitors && t1.robots.views === t0.robots.views + 4 && t1.robots.visitors === t0.robots.visitors + 1,
+      'a browser that never runs the page is counted as a robot, not a visitor');
+    ok(t1.clicks['home-hero'].clicks === t0.clicks['home-hero'].clicks && db.prepare("SELECT COUNT(*) n FROM clicks WHERE button = 'home-hero'").get().n === 1, "a robot following the homepage's meditation link is not counted as a click");
+    ok(t1.robots.pages[0]?.path === '/terms', 'the robot line names the pages robots read most');
+    r = await hi({ 'user-agent': 'Googlebot/2.1' }); await hi({ ...bot, 'user-agent': 'python-requests/2.31' });
+    ok(r.status === 204 && db.prepare('SELECT COUNT(*) n FROM humans').get().n === humans0, 'robots that say so cannot mark themselves as people');
+    r = await hi(bot); await hi(bot);
+    const t2 = traffic.report(1);
+    ok(r.status === 204 && t2.totals.views === t0.totals.views + 4 && t2.totals.visitors === t0.totals.visitors + 1 && t2.robots.views === t0.robots.views,
+      "once that browser runs a page, the day's visits count as a person (once)");
+    ok(!db.prepare('PRAGMA table_info(humans)').all().some((c) => /ip|agent/.test(c.name)), 'the humans table keeps no IP address or browser string');
+    await visit('/disclaimer', { 'cf-connecting-ip': '203.0.113.98' }, { robot: true }); await settle();
+    html = await (await visit('/admin/traffic?days=1', basic('test-admin-pw'))).text();
+    ok(html.includes('Robots and scrapers, left out of every number on this page: <strong>1 page view</strong> from 1 browser-day'), 'the traffic page shows robots on their own line');
+
     // Meditation plays: counted when the player asks from the beginning, once per person per day, owner apart.
     const plays = (where = '1=1') => db.prepare(`SELECT COUNT(*) n FROM plays WHERE ${where}`).get().n;
     const play = async (p, h = {}) => { const x = await visit(p, h); await x.body?.cancel(); return x; };
@@ -607,6 +634,7 @@ const ok = (cond, msg) => { if (cond) { pass++; log('  ✓', msg); } else { fail
     ok(html.includes(`data-preroll="${config.PREROLL_SRC}"`) && html.includes('data-skip="0"') && html.includes('after a short message from us') && html.includes('no reminders, no ad'),
       'the free meditations carry the ad (non-skippable) and the page says so');
     r = await play(config.PREROLL_SRC, { range: 'bytes=0-99' }); ok(r.status === 206, 'the ad file streams');
+    await hi({ 'cf-connecting-ip': '203.0.113.5' }); // the player runs in the page, so its browser has run the page
     for (const m of ['shown', 'done', 'click', 'bogus']) await fetch(`${base}/meditations/ad`, { method: 'POST', headers: { 'user-agent': BROWSER, 'content-type': 'application/x-www-form-urlencoded', 'cf-connecting-ip': '203.0.113.5' }, body: `m=${m}` });
     const ad = traffic.report(1).plays;
     ok(ad.ad.shown === 1 && ad.ad.done === 1 && ad.ad.click === 1 && !ad.tracks.some((t) => t.track === 'preroll'), 'the ad is counted (shown, watched, Begin clicked) and kept out of the meditation rows');

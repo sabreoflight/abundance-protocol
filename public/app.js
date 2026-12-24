@@ -8,6 +8,18 @@ if (/[?&](src|via)=/.test(location.search)) {
   history.replaceState(history.state, '', u.pathname + u.search + u.hash);
 }
 
+// Tell the server this page really ran in a browser (lib/traffic.js, recordHuman). Scrapers that only read the HTML
+// never send it, so they're counted as robots, not visitors. Nothing personal is sent; automated browsers skip it.
+if (!navigator.webdriver) {
+  const hi = () => { if (!(navigator.sendBeacon && navigator.sendBeacon('/hi', ''))) fetch('/hi', { method: 'POST', keepalive: true }).catch(() => {}); };
+  if (document.visibilityState === 'visible') setTimeout(hi, 600);
+  else document.addEventListener('visibilitychange', function once() {
+    if (document.visibilityState !== 'visible') return;
+    document.removeEventListener('visibilitychange', once);
+    setTimeout(hi, 600);
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('video[data-protect]').forEach((v) => {
     v.addEventListener('contextmenu', (e) => e.preventDefault());

@@ -109,6 +109,12 @@ app.post('/e', eventLimit, (req, res) => {
   traffic.recordEvent(req, String(b.p || ''), String(b.k || ''), String(b.n || ''));
   res.status(204).end();
 });
+// "This browser ran the page": sent once per page by public/app.js. Visits without it are counted as robots.
+const humanLimit = rateLimit({ windowMs: 60 * 60e3, max: 300 });
+app.post('/hi', humanLimit, (req, res) => {
+  traffic.recordHuman(req);
+  res.status(204).end();
+});
 
 // The access email (C1), sent once, for purchases that open the lessons.
 // "New sale" to the owner, once per buyer (it rides on the access email's once-only log), never for gifts.
